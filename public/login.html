@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Flooring</title><link rel="stylesheet" href="/account.css"></head>
+<body class="account-page"><main class="account-card account-form"><p class="hint">FLOORING / CLIENT &amp; STAFF</p><h1>Welcome back</h1><p>Sign in to see your requests, quotes, orders and bills.</p>
+<form id="login-form"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required maxlength="64">
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"><p><button type="submit">Sign in</button></p></form>
+<p id="status" role="status"></p><p>New customer? <a href="/register.html">Create an account</a></p></main>
+<script>
+const form=document.querySelector('#login-form'),status=document.querySelector('#status');
+if(new URLSearchParams(location.search).has('registered'))status.textContent='Account created. Sign in with your new username and password.';
+if(new URLSearchParams(location.search).has('expired'))status.textContent='Your session expired. Please sign in again.';
+form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('button');button.disabled=true;status.textContent='Signing in...';try{
+ const response=await fetch('/api/auth/login',{method:'POST',headers:{'X-Requested-With':'auth-page'},body:new URLSearchParams(new FormData(form))});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not sign in.');location.replace('/dashboard.html');
+}catch(error){status.textContent=error.message;button.disabled=false;}});
+</script></body></html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Request</title>
+<link rel="stylesheet" href="/account.css">
+<script src="/auth.js"></script>
+</head>
+<body>
+  <h1>Project Request</h1>
+
+  <form action="/project-requests" method="post">
+    <p><label>Service address
+      <input name="service_address" maxlength="255" required>
+    </label></p>
+
+    <p><label>Preferred start date
+      <input name="preferred_start_date" type="date" required>
+    </label></p>
+
+    <p><label>Budget ($)
+      <input name="proposed_budget" type="number" min="0" step="0.01" required>
+    </label></p>
+
+    <div id="rooms"></div>
+
+    <p>
+      <button id="add-room" type="button" disabled>Add Room</button>
+      <button id="submit-request" type="submit" disabled>Submit Request</button>
+    </p>
+    <p id="status" role="status"></p>
+  </form>
+
+  <template id="room-template">
+  <fieldset>
+    <legend>Room Details</legend>
+
+    <p><label>Room name
+      <input name="room_name" maxlength="100" required>
+    </label></p>
+
+    <p>Enter either the length and width or the floor area directly.</p>
+
+    <p><label>Length (ft)
+      <input name="length_ft" type="number" min="0.001" step="0.001">
+    </label></p>
+
+    <p><label>Width (ft)
+      <input name="width_ft" type="number" min="0.001" step="0.001">
+    </label></p>
+
+    <p><label>Floor area (sq. ft.)
+      <input name="area_sqft" type="number" min="0.001" step="0.001">
+    </label></p>
+
+    <p><label>Flooring product
+      <select name="product_id" required>
+        <option value="">Choose a product</option>
+      </select>
+    </label></p>
+
+    <p><label>Current floor type (optional)
+      <input name="current_floor_type" maxlength="80" placeholder="e.g. Carpet">
+    </label></p>
+
+    <p><label>Remove existing flooring?
+      <select name="removal_required">
+        <option value="0">No</option>
+        <option value="1">Yes</option>
+      </select>
+    </label></p>
+
+    <p><label>Installation preference (optional)
+      <input name="installation_preference" maxlength="100"
+             placeholder="e.g. Herringbone">
+    </label></p>
+  </fieldset>
+</template>
+
+  <script>
+(async () => {
+  const signedIn = await Auth.require("client");
+  if (!signedIn) return;
+
+    async function initialize() {
+      const status = document.querySelector('#status');
+
+      try {
+        const response = await fetch('/api/products');
+        if (!response.ok) throw new Error('Could not load products.');
+        const products = await response.json();
+
+        if (products.length === 0) {
+          status.textContent = 'Add a product before creating a request.';
+          return;
+        }
+
+        function addRoom() {
+          const room = document.querySelector('#room-template').content.cloneNode(true);
+          const select = room.querySelector('select[name="product_id"]');
+
+          for (const product of products) {
+            select.add(new Option(product.product_name, product.product_id));
+          }
+
+          document.querySelector('#rooms').append(room);
+        }
+
+        addRoom();
+        const addButton = document.querySelector('#add-room');
+        addButton.addEventListener('click', addRoom);
+        addButton.disabled = false;
+        document.querySelector('#submit-request').disabled = false;
+      } catch {
+        status.textContent = 'Could not load products. Please refresh and try again.';
+      }
+    }
+
+    initialize();
+  })().catch(error => console.error(error));
+</script>
+</body>
+</html>

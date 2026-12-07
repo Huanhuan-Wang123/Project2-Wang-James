@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Client — Order Details</title>
+  <style>
+    :root { color-scheme: light; --ink: #203f3b; --muted: #60736d; --line: #dce3da; --paper: #fff; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { max-width: 1216px; margin: 0 auto; padding: 36px 24px; background: #f6f7ef;
+      color: var(--ink); font-family: "Segoe UI", Arial, sans-serif; line-height: 1.55; }
+    h1 { margin: 4px 0 10px; font-size: clamp(30px, 4vw, 44px); letter-spacing: -1.2px; line-height: 1.15; }
+    .eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+    .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .intro, .muted { color: var(--muted); }
+    .intro { margin: 10px 0 24px; }
+    .overview { margin: 16px 0 24px; background: var(--paper); border: 1px solid var(--line);
+      border-radius: 16px; padding: 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .overview h2 { margin: 12px 0 6px; font-size: 22px; }
+    .overview p { margin: 0; }
+    .overview-price { border-left: 1px solid var(--line); padding-left: 24px; flex-shrink: 0; }
+    .overview-price span { display: block; font-size: 13px; color: var(--muted); }
+    .overview-price strong { display: block; font-size: 28px; }
+    .status-badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 20px; background: #edf2e9; }
+    .section-heading { font-size: 20px; margin: 24px 0 4px; }
+    .section-hint { color: var(--muted); margin: 0 0 20px; }
+    .accordion { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; margin: 14px 0; overflow: hidden; }
+    .accordion > summary { list-style: none; cursor: pointer; padding: 22px 24px; display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 24px; align-items: center; gap: 16px; }
+    .accordion > summary::-webkit-details-marker { display: none; }
+    .accordion > summary:hover { background: #f9faf5; }
+    .accordion > summary:focus-visible { outline: 3px solid #427365; outline-offset: -4px; }
+    .section-number { border-radius: 12px; background: #edf2e9; text-align: center; padding: 10px 0; font-size: 13px; font-weight: 600; }
+    .section-name { display: block; font-size: 19px; font-weight: 650; }
+    .section-caption { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .toggle { font-size: 24px; text-align: center; }
+    .toggle::before { content: '+'; }
+    details[open] > summary .toggle::before { content: '−'; }
+    details[open] > summary { border-bottom: 1px solid var(--line); }
+    .panel-body { padding: 24px; }
+    .panel-body > :first-child { margin-top: 0; }
+    .panel-body > :last-child { margin-bottom: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 13px 14px; text-align: left; vertical-align: top; }
+    thead th { background: #f1f4ed; font-size: 13px; font-weight: 650; }
+    tbody tr:nth-child(even) { background: #fafbf8; }
+    .summary-table tbody th { width: 36%; }
+    .summary-table td { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .total { background: #eaf1e6 !important; font-weight: 700; }
+    .table-scroll { overflow-x: auto; }
+    #material-table { min-width: 850px; }
+    .number { text-align: right; white-space: nowrap; }
+    button, .button-link { display: inline-block; border: 1px solid var(--line); border-radius: 10px; padding: 12px 20px;
+      background: white; color: #2c594e; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+    button:disabled { opacity: .55; cursor: wait; }
+    a { color: #2c594e; text-underline-offset: 3px; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #427365; outline-offset: 3px; }
+    #page-status:empty { display: none; }
+    #page-status { padding: 12px 0; }
+    .page-footer { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 16px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 640px) {
+      body { padding: 24px 16px; }
+      .page-heading { align-items: flex-start; }
+      .page-heading button { padding: 10px 12px; font-size: 13px; }
+      .overview { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .overview-price { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; width: 100%; }
+      .accordion > summary { padding: 18px 16px; gap: 12px; }
+      .panel-body { padding: 16px; }
+      th, td { padding: 10px 8px; }
+      .section-caption { font-size: 12px; }
+    }
+</style>
+<link rel="stylesheet" href="/account.css">
+<script src="/auth.js"></script>
+</head>
+<body>
+  <header class="page-heading">
+    <div><p class="eyebrow">Client / Orders &amp; billing</p><h1>Order details</h1></div>
+    <button id="refresh-order" type="button">Refresh Order</button>
+  </header>
+  <p class="intro">Your installation, charges, and materials in one place.</p>
+  <p id="page-status" role="status">Loading order...</p>
+  <main id="order-content" hidden>
+    <section class="overview" aria-label="Order overview">
+      <div><span id="order-status" class="status-badge"></span><h2 id="order-heading">Order</h2><p id="order-address" class="muted"></p></div>
+      <div class="overview-price"><span>Total agreed price</span><strong id="overview-price"></strong></div>
+    </section>
+    <h2 class="section-heading">Everything for your order</h2>
+    <p class="section-hint">Select a heading to expand or collapse its details.</p>
+    <details id="order-info" class="accordion" open>
+      <summary><span class="section-number" aria-hidden="true">01</span><span><span class="section-name">Order Information</span><span class="section-caption">Address, installation dates, and order status</span></span><span class="toggle" aria-hidden="true"></span></summary>
+      <div class="panel-body">
+
+    <table class="summary-table" aria-label="Installation order details">
+      <thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
+      <tbody id="order-summary"></tbody>
+    </table>
+    <p><a id="accepted-quote-link">View Accepted Quote</a></p>
+
+
+      </div>
+    </details>
+    <details id="order-bill" class="accordion">
+      <summary><span class="section-number" aria-hidden="true">02</span><span><span class="section-name">Bill</span><span class="section-caption">View your bill and its current status</span></span><span class="toggle" aria-hidden="true"></span></summary>
+      <div class="panel-body">
+    <p id="bill-status" role="status"></p>
+    <p id="bill-link-row" hidden><a id="bill-link">View Bill</a></p>
+
+
+      </div>
+    </details>
+    <details id="order-price" class="accordion">
+      <summary><span class="section-number" aria-hidden="true">03</span><span><span class="section-name">Price</span><span class="section-caption">Review the agreed charges and total</span></span><span class="toggle" aria-hidden="true"></span></summary>
+      <div class="panel-body">
+    <table class="summary-table" aria-label="Agreed price breakdown">
+      <thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
+      <tbody id="price-summary"></tbody>
+    </table>
+    <p class="muted">The agreed order price includes the labor and adjustments in the accepted quote.</p>
+
+
+      </div>
+    </details>
+    <details id="order-materials" class="accordion">
+      <summary><span class="section-number" aria-hidden="true">04</span><span><span class="section-name">Materials</span><span class="section-caption">Estimated quantities and actual usage by room</span></span><span class="toggle" aria-hidden="true"></span></summary>
+      <div class="panel-body">
+    <p class="muted">Estimated quantities are copied from the accepted quote and include any quoted waste.
+      Actual usage and installed area are recorded during installation.</p>
+    <p id="materials-status" role="status"></p>
+    <div class="table-scroll">
+      <table id="material-table" aria-label="Installation order materials" hidden>
+        <thead><tr>
+          <th scope="col">Room / Area</th>
+          <th scope="col">Product</th>
+          <th scope="col" class="number">Estimated quantity</th>
+          <th scope="col" class="number">Agreed unit price</th>
+          <th scope="col" class="number">Actual quantity used</th>
+          <th scope="col" class="number">Installed area</th>
+        </tr></thead>
+        <tbody id="material-items"></tbody>
+      </table>
+    </div>
+  
+      </div>
+    </details>
+  </main>
+  <footer class="page-footer">Your order information</footer>
+
+  <script>
+(async () => {
+  const signedIn = await Auth.require("client");
+  if (!signedIn) return;
+
+    const orderId = new URLSearchParams(location.search).get('id');
+    const pageStatus = document.querySelector('#page-status');
+    const content = document.querySelector('#order-content');
+    const refreshButton = document.querySelector('#refresh-order');
+    const summary = document.querySelector('#order-summary');
+    const prices = document.querySelector('#price-summary');
+    const materialBody = document.querySelector('#material-items');
+    const materialTable = document.querySelector('#material-table');
+    const materialsStatus = document.querySelector('#materials-status');
+    const statusLabels = {
+      scheduled: 'Scheduled — waiting for installation',
+      in_progress: 'Installation in progress',
+      completed: 'Installation completed',
+      canceled: 'Order canceled'
+    };
+    const money = value => Number(value).toLocaleString('en-US', {
+      style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+    const unitPrice = value => Number(value).toLocaleString('en-US', {
+      style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4
+    });
+    const unitLabel = value => String(value || '').toLowerCase() === 'sqft' ? 'ft²' : String(value || '');
+    function quantity(value, unit) {
+      if (value == null || value === '') return 'Not recorded';
+      const number = Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 });
+      return unit ? `${number} ${unit}` : number;
+    }
+    function addField(target, label, value, total = false) {
+      const row = document.createElement('tr');
+      const term = document.createElement('th');
+      const detail = document.createElement('td');
+      term.scope = 'row';
+      term.textContent = label;
+      detail.textContent = value ?? '—';
+      if (total) row.className = 'total';
+      row.append(term, detail);
+      target.appendChild(row);
+    }
+    async function loadOrder() {
+      content.hidden = true;
+      summary.replaceChildren();
+      prices.replaceChildren();
+      materialBody.replaceChildren();
+      materialTable.hidden = true;
+      materialsStatus.textContent = '';
+      document.querySelector('#bill-link-row').hidden = true;
+      if (!/^[1-9]\d{0,9}$/.test(orderId || '') || Number(orderId) > 4294967295) {
+        pageStatus.textContent = 'Enter a valid order ID in the URL, for example: order-details.html?id=1';
+        return;
+      }
+      refreshButton.disabled = true;
+      pageStatus.textContent = 'Loading order...';
+      try {
+        const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+        let data;
+        try { data = await response.json(); }
+        catch { throw new Error('Unexpected response. Check that the updated app.js is running.'); }
+        if (!response.ok) throw new Error(data.error || 'Could not load the order.');
+        if (!data.order || !Array.isArray(data.items)) throw new Error('Invalid order response.');
+        const order = data.order;
+        document.querySelector('#order-heading').textContent = `Order #${order.order_id}`;
+        document.querySelector('#order-address').textContent = order.service_address;
+        document.querySelector('#overview-price').textContent = money(order.agreed_price);
+        const bill = data.bill;
+        if (bill) {
+          document.querySelector('#bill-status').textContent = `Bill ${bill.bill_id} — ${bill.status}.`;
+          const link = document.querySelector('#bill-link');
+          link.href = `/client-bill.html?id=${encodeURIComponent(bill.bill_id)}`;
+          link.textContent = `View Bill ${bill.bill_id}`;
+          document.querySelector('#bill-link-row').hidden = false;
+        } else {
+          document.querySelector('#bill-status').textContent = 'Anna has not issued a bill for this order yet.';
+        }
+        const state = statusLabels[order.status] || order.status;
+        document.querySelector('#order-status').textContent = state;
+        const fields = [
+          ['Order ID', order.order_id],
+          ['Request ID', order.request_id],
+          ['Accepted Quote ID', order.accepted_quote_id],
+          ['Order created at', order.create_date],
+          ['Quote accepted at', order.accepted_at],
+          ['Service address', order.service_address],
+          ['Order status', state],
+          ['Scheduled installation start', order.scheduled_start_at],
+          ['Scheduled installation end', order.scheduled_end_at || 'Not specified'],
+          ['Actual installation date', order.actual_installation_date || 'Not recorded'],
+          ['Completed at', order.completed_date || 'Not recorded'],
+          ['Completion note', order.completion_note || '—']
+        ];
+        for (const [label, value] of fields) addField(summary, label, value);
+        addField(prices, 'Material cost (accepted quote)', money(order.estimated_material_cost));
+        addField(prices, 'Labor cost (accepted quote)', money(order.estimated_labor_cost));
+        addField(prices, 'Other charges / discount (accepted quote)', money(order.other_charges_or_discount));
+        addField(prices, 'Total agreed order price', money(order.agreed_price), true);
+        const quoteLink = document.querySelector('#accepted-quote-link');
+        quoteLink.href = `/quote-details.html?id=${encodeURIComponent(order.accepted_quote_id)}`;
+        quoteLink.textContent = `View Accepted Quote ${order.accepted_quote_id}`;
+        for (const item of data.items) {
+          const unit = unitLabel(item.quantity_unit);
+          const row = document.createElement('tr');
+          const values = [
+            item.room_name || 'Room not specified',
+            item.product_name || 'Product not specified',
+            quantity(item.estimated_quantity, unit),
+            `${unitPrice(item.agreed_unit_price)}${unit ? '/' + unit : ''}`,
+            quantity(item.actual_quantity_used, unit),
+            quantity(item.installed_area_sqft, 'ft²')
+          ];
+          values.forEach((value, index) => {
+            const cell = document.createElement('td');
+            cell.textContent = value;
+            if (index >= 2) cell.className = 'number';
+            row.appendChild(cell);
+          });
+          materialBody.appendChild(row);
+        }
+        materialTable.hidden = data.items.length === 0;
+        materialsStatus.textContent = data.items.length === 0
+          ? 'No material items were recorded for this order. Refer to the accepted quote.' : '';
+        content.hidden = false;
+        pageStatus.textContent = '';
+      } catch (error) {
+        pageStatus.textContent = error.message;
+      } finally {
+        refreshButton.disabled = false;
+      }
+    }
+    refreshButton.addEventListener('click', loadOrder);
+    loadOrder();
+  })().catch(error => console.error(error));
+</script>
+</body>
+</html>

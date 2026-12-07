@@ -1,0 +1,38 @@
+/* Shared colors, cards, and pop-ups come from installation.css. */
+.billing-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.billing-heading button { flex-shrink: 0; }
+.bill-overview { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 28px; margin-top: 30px; padding: 28px; background: #fffefb; border: 1px solid var(--line); border-radius: 14px; }
+.bill-identity { min-width: 0; }
+.bill-identity h2 { margin-top: 14px; }
+.bill-identity p { margin: 7px 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.status-pill[data-state=unpaid] { background: #f9edce; color: #825f1a; }
+.status-pill[data-state=disputed] { background: #f1e4df; color: #824e40; }
+.status-pill[data-state=paid] { background: #e8edde; color: var(--green); }
+.version-picker { min-width: 0; }
+.version-picker select { width: 100%; padding: 10px 12px; font: inherit; color: var(--ink); background: white; border: 1px solid #bbc9be; border-radius: 7px; }
+.version-picker p { margin: 8px 0 0; font-size: 12px; }
+.version-total { padding-left: 28px; border-left: 1px solid var(--line); }
+.version-total span { display: block; font-size: 12px; color: var(--muted); }
+.version-total strong { display: block; margin-top: 8px; font-size: 30px; letter-spacing: -1px; overflow-wrap: anywhere; }
+/* Four cards on wide screens, then two or one as space gets smaller. */
+.billing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.billing-grid .section-card { padding: 22px; }
+.billing-grid .card-title { font-size: 19px; }
+.number { text-align: right; white-space: nowrap; }
+.bill-items-table { min-width: 520px; }
+.bill-history-table { min-width: 720px; }
+.bill-items-table td, .bill-history-table td { overflow-wrap: anywhere; }
+.bill-history-table td:last-child { min-width: 230px; white-space: pre-wrap; }
+tfoot { background: #edf2e8; font-weight: 600; }
+.dialog-action { margin: 26px 0 8px; }
+.dialog-action a { display: inline-block; }
+@media (max-width: 1050px) {
+  .billing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bill-overview { grid-template-columns: 1fr 1fr; }
+  .version-total { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); padding: 18px 0 0; }
+}
+@media (max-width: 600px) {
+  .billing-heading { align-items: flex-start; flex-direction: column; gap: 18px; }
+  .bill-overview { grid-template-columns: 1fr; gap: 22px; padding: 22px; }
+  .billing-grid { grid-template-columns: 1fr; }
+}

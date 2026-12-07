@@ -1,0 +1,73 @@
+/* Quote and request workspaces. Reuses the existing installation design system. */
+.shell { max-width:1280px; padding-top:28px; }
+.workspace-heading {display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:28px;}
+.workspace-heading .intro {max-width:650px;}
+.overview-panel {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) auto;align-items:center;gap:28px;background:#fffefb;border:1px solid var(--line);border-radius:16px;padding:28px;margin:24px 0 32px;}
+.overview-panel h2 {margin:12px 0 7px;}
+.overview-panel p {margin:5px 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere;}
+.overview-facts {display:grid;gap:18px;}
+.overview-facts span,.overview-money span {display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+.overview-facts strong {font-size:15px;font-weight:600;}
+.overview-money {padding-left:28px;border-left:1px solid var(--line);}
+.overview-money strong {display:block;font-size:32px;letter-spacing:-1px;white-space:nowrap;}
+.workspace-grid {grid-template-columns:repeat(4,minmax(0,1fr));}
+.workspace-grid .section-card {padding:24px;min-height:265px;}
+.workspace-grid .card-title {font-size:20px;}
+.workspace-grid .card-description {min-height:68px;}
+.status-pill[data-state=pending] {background:#f9edce;color:#825f1a;}
+.status-pill[data-state=closed] {background:#f1e4df;color:#824e40;}
+.status-pill[data-state=accepted] {background:#e8edde;color:var(--green);}
+.request-lookup {margin:0 0 24px;}
+.request-lookup #lookup {flex-wrap:wrap;}
+.request-lookup label {font-size:13px;font-weight:600;display:grid;gap:7px;}
+.request-lookup input {width:120px;}
+.summary-list {display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,1.4fr);margin:0;}
+.summary-list dt,.summary-list dd {margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.summary-list dt {color:var(--muted);padding-right:18px;}
+.summary-list dd {overflow-wrap:anywhere;white-space:pre-wrap;}
+.room-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+.room-card {padding:22px;background:#f7f8f2;border:1px solid var(--line);border-radius:12px;}
+.room-card h2 {font-size:19px;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line);}
+.room-card dl {display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:13px;}
+.room-card dt {color:var(--muted);}.room-card dd {margin:0;overflow-wrap:anywhere;}
+.form-block {border:0;margin:0 0 24px;padding:0 0 24px;border-bottom:1px solid var(--line);min-width:0;}
+.form-block legend {padding:0;margin-bottom:16px;font-size:18px;font-weight:650;}
+.fields-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+.fields-grid.three {grid-template-columns:repeat(3,minmax(0,1fr));}
+.fields-grid label,.quote-line label {display:grid;gap:8px;font-size:13px;font-weight:600;min-width:0;}
+.fields-grid .full {grid-column:1/-1;}
+.fields-grid input,.fields-grid textarea,.quote-line input,.quote-line select {width:100%;min-width:0;font:inherit;}
+select {padding:10px 12px;border:1px solid #bbc9be;border-radius:7px;background:white;color:var(--ink);font:inherit;}
+.quote-line {padding:22px;border:1px solid var(--line);border-radius:12px;background:#f6f8f1;margin-bottom:16px;}
+.line-header {display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;}
+.line-header h4 {margin:0;font-size:15px;}
+.line-fields {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;}
+.line-fields .span2 {grid-column:span 2;}.line-fields .span3 {grid-column:span 3;}
+.remove-line {padding:7px 12px;font-size:12px;background:white;color:#7d4535;border-color:#dfd0c8;}
+.remove-line:hover:not(:disabled) {background:#f8ede7;}
+.quote-line input[readonly] {background:#eaf0e5;font-weight:600;}
+.builder-actions {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:22px;margin-top:22px;}
+.builder-actions strong {font-size:26px;}.builder-actions span {display:block;font-size:12px;color:var(--muted);}
+.builder-actions .actions {display:flex;gap:10px;flex-wrap:wrap;}
+.notice {padding:14px 16px;background:#f0f4eb;border-radius:9px;font-size:14px;color:var(--muted);}
+.feedback a {color:var(--green);font-weight:600;}
+#quote-save-status,#response-result {white-space:pre-wrap;overflow-wrap:anywhere;}
+[data-tone=error] {color:#963c28;}
+.quote-table tbody th {width:40%;font-weight:500;color:var(--muted);}
+.quote-table td {overflow-wrap:anywhere;}
+.quote-table .quote-total,.quote-table tfoot {background:#edf2e8;font-weight:650;}
+.quote-table tfoot th {text-align:right;}
+.items-table {min-width:680px;}
+.history-table {min-width:720px;}
+.history-table td:last-child {min-width:240px;white-space:pre-wrap;}
+.history-table td:first-child {min-width:145px;}
+#customer-response h3 {font-size:17px;margin:26px 0 12px;}
+#customer-response label {font-size:14px;}
+#customer-message {margin:10px 0 14px;}
+.accept-panel {margin-top:26px;border-top:1px solid var(--line);padding-top:22px;}
+.accept-panel label {display:flex;gap:10px;align-items:flex-start;line-height:1.6;}
+.accept-panel input {margin-top:4px;}
+.inline-actions {display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+#empty-state {margin-top:26px;}
+@media(max-width:1050px){.workspace-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.overview-panel {grid-template-columns:1fr 1fr;}.overview-money {grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:18px 0 0;}.workspace-grid .card-description {min-height:0;}}
+@media(max-width:680px){.workspace-heading {align-items:flex-start;flex-direction:column;}.workspace-grid,.room-grid,.fields-grid,.fields-grid.three {grid-template-columns:1fr;}.overview-panel {grid-template-columns:1fr;padding:22px;gap:22px;}.overview-facts {grid-template-columns:1fr 1fr;}.overview-money strong {font-size:28px;}.workspace-grid .section-card {min-height:auto;}.line-fields {grid-template-columns:repeat(2,minmax(0,1fr));}.line-fields .span2,.line-fields .span3 {grid-column:1/-1;}.quote-line {padding:16px;}.summary-list {grid-template-columns:minmax(100px,.8fr) minmax(0,1.2fr);}.request-lookup #lookup {width:100%;}.request-lookup input {width:100%;}}
