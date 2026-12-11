@@ -173,6 +173,23 @@
           );
 
           // Add Anna-only report tables here before clearing the loading message.
+          if (staff) {
+            const reportResponse = await fetch('/api/anna/reports/inactive-clients', {
+              cache: 'no-store'
+            });
+            const report = await reportResponse.json();
+
+            if (!reportResponse.ok) {
+              throw new Error(report.error || 'Could not load inactive clients.');
+            }
+
+            const rows = report.clients.map(client => [
+              client.client_id,
+              `${client.first_name} ${client.last_name}`
+            ]);
+
+            table('Registered but Inactive Clients', ['ID', 'Name'], rows);
+          }
           status.textContent = '';
         } catch (e) {
           status.textContent = e.message;
