@@ -1,0 +1,78 @@
+-- Project 2: Anna Johnson's Dashboard and SQL Queries
+-- The numbered headings match Part 3 of proj2_fall2026(1).pdf.
+-- Add the SQL used by Anna's dashboard under each matching heading.
+-- Source references point to existing workflow SQL that supplies report data.
+
+-- 1. Best Customers
+-- Include completed, paid projects. Show client, project count, and total paid.
+-- See app.js: GET /api/anna/orders/:orderId and recordBillPayment.
+-- Dashboard report pending.
+
+-- 2. Window Shoppers
+-- Include clients with at least three flooring requests and no accepted quote.
+-- See app.js: POST /project-requests and POST /api/quotes/:quoteId/accept.
+-- Dashboard report pending.
+
+-- 3. This Month's Flooring Sales
+-- Use the selected month and year of acceptance. Show client, project,
+-- acceptance date, quoted amount, and scheduled installation date.
+-- See lib/dashboard.js: quote list. See app.js: POST /api/quotes/:quoteId/accept.
+-- Dashboard report pending.
+
+-- 4. Registered but Inactive Clients
+-- Include registered clients who have never submitted a flooring request.
+-- See lib/auth.js: POST /api/auth/register. See app.js: POST /project-requests.
+
+SELECT c.client_id, c.first_name, c.last_name
+FROM clients AS c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM project_requests AS pr
+    WHERE pr.client_id = c.client_id
+)
+ORDER BY c.client_id;
+
+-- 5. Largest Flooring Project
+-- Use completed orders and total installed square footage. Include all ties.
+-- Show client, order, installed area, completion date, and project price.
+-- See app.js: POST /api/anna/orders/:orderId/progress and sendOrderDetails.
+-- Dashboard report pending.
+
+-- 6. Most Popular Flooring Materials
+-- Rank products by actual installed square footage and handle unused products.
+-- See app.js: GET /api/products and POST /api/anna/orders/:orderId/progress.
+-- Dashboard report pending.
+
+-- 7. Material Cost Analysis
+-- Show completed project material overruns of at least 10%. Include client,
+-- product, estimated and actual quantities, overrun percentage, and extra cost.
+-- See app.js: POST /api/quotes/:quoteId/accept and sendOrderDetails.
+-- Dashboard report pending.
+
+-- 8. Overdue Bills
+-- Show unpaid bills outstanding for more than seven days, with client, bill
+-- number, bill date, amount due, and days outstanding.
+-- See lib/dashboard.js: current bill version lookup. See app.js: sendBillDetails.
+-- Dashboard report pending.
+
+-- 9. Problem Customers
+-- Include clients with at least two overdue bills who have never paid an
+-- overdue bill within seven days after it became overdue.
+-- See app.js: POST /api/anna/orders/:orderId/bill and recordBillPayment.
+-- Dashboard report pending.
+
+-- 10. Excellent Customers
+-- Every bill must have been paid within 24 hours of generation. Include clients
+-- with at least one paid bill. Show bill count, total paid, and average pay time.
+-- See app.js: POST /api/anna/orders/:orderId/bill and recordBillPayment.
+-- Dashboard report pending.
+
+-- Other SQL already in the project
+-- Part 1, database setup: schema.sql, sql/auth-schema.sql, and products.sql.
+-- Part 2, registration and account access: lib/auth.js,
+-- scripts/setup-accounts.js, and scripts/reset-password.js.
+-- Part 2, flooring catalog and project requests: app.js product and request routes.
+-- Part 2, quotes and negotiation history: app.js quote routes and quoteDecisionState.
+-- Part 2, order creation and installation: app.js quote acceptance and order routes.
+-- Part 2, billing, revisions, disputes, and settlement: app.js bill and payment routes.
+-- Part 2, workspace listings: lib/dashboard.js GET /api/dashboard.
