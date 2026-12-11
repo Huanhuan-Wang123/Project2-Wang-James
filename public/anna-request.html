@@ -1,382 +1,641 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project request | Anna</title><link rel="stylesheet" href="/installation.css"><link rel="stylesheet" href="/account.css"><link rel="stylesheet" href="/workflow.css"><script src="/auth.js"></script><script src="/workflow.js"></script></head><body><main class="shell"><header class="workspace-heading"><div><p class="eyebrow">ANNA / PROJECT REQUESTS</p><h1>Project request</h1><p class="intro">From room details to a clear, itemized quote.</p></div><a class="button-link secondary" href="/dashboard.html">All Requests</a></header>
-<section class="lookup-panel request-lookup"><div><h2>Find a request</h2><p>Open a client’s project to review rooms and prepare a quote.</p></div><form id="lookup"><label>Request ID<input name="request_id" type="number" min="1" max="4294967295" step="1" required></label><button type="submit">View Request</button></form></section>
-<div class="feedback"><p id="status" role="status"></p></div>
-<section id="request-content" hidden><div class="overview-panel"><div><span class="status-pill">Project request</span><h2 id="request-heading"></h2><p id="request-address"></p></div><div class="overview-facts"><div><span>Requested area</span><strong id="request-space"></strong></div><div><span>Preferred start</span><strong id="request-start"></strong></div></div><div class="overview-money"><span>Client’s budget</span><strong id="request-budget"></strong></div></div><div class="order-heading"><div><h2>Everything for this project</h2><p>Choose a section to take a closer look.</p></div></div><div class="section-grid workspace-grid"><button class="section-card" type="button" data-dialog="request-info-dialog" aria-controls="request-info-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><span class="card-number">01</span></span><span class="card-title">Project Details</span><span class="card-description">Review the address, budget, preferred dates and client notes.</span><span class="card-footer"><span id="request-info-preview">Request information</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card" type="button" data-dialog="request-rooms-dialog" aria-controls="request-rooms-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 12h18M12 3v9M9 12v9"/></svg></span><span class="card-number">02</span></span><span class="card-title">Rooms & Materials</span><span class="card-description">See each room’s dimensions, flooring choice and installation preferences.</span><span class="card-footer"><span id="request-rooms-preview">Rooms</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card" type="button" data-dialog="request-builder-dialog" aria-controls="request-builder-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg></span><span class="card-number">03</span></span><span class="card-title">Create Quote</span><span class="card-description">Prepare line items, pricing and an installation schedule.</span><span class="card-footer"><span id="builder-preview">New quote</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card" type="button" data-dialog="request-quotes-dialog" aria-controls="request-quotes-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/></svg></span><span class="card-number">04</span></span><span class="card-title">Existing Quotes</span><span class="card-description">Open previous quotes and check which quote the client accepted.</span><span class="card-footer"><span id="quotes-preview">Loading quotes…</span><span class="card-arrow" aria-hidden="true">↗</span></span></button></div></section><section id="empty-state" class="empty-state"><h2>Your next project starts here</h2><p>Enter a request ID above, or choose a request from your dashboard.</p></section></main><dialog id="request-info-dialog" class="" aria-labelledby="request-info-dialog-title"><header class="dialog-header"><div><p class="eyebrow">01 / DETAILS</p><h2 id="request-info-dialog-title">Project Details</h2></div><button class="close-dialog" type="button" aria-label="Close Project Details" autofocus>×</button></header><div class="dialog-body"><div id="details"></div></div></dialog><dialog id="request-rooms-dialog" class="wide" aria-labelledby="request-rooms-dialog-title"><header class="dialog-header"><div><p class="eyebrow">02 / DETAILS</p><h2 id="request-rooms-dialog-title">Rooms & Materials</h2></div><button class="close-dialog" type="button" aria-label="Close Rooms & Materials" autofocus>×</button></header><div class="dialog-body"><div id="rooms-container" class="room-grid"></div></div></dialog><dialog id="request-builder-dialog" class="wide" aria-labelledby="request-builder-dialog-title"><header class="dialog-header"><div><p class="eyebrow">03 / DETAILS</p><h2 id="request-builder-dialog-title">Create Quote</h2></div><button class="close-dialog" type="button" aria-label="Close Create Quote" autofocus>×</button></header><div class="dialog-body"><form id="quote-form" method="post" hidden>
-<p class="helper">Prepare the price and installation schedule. Closing this window keeps your draft until you leave or reload the request.</p>
-<fieldset class="form-block" id="draft-fields"><legend>Installation schedule</legend><div class="fields-grid">
-<label>Proposed start<input name="proposed_start_date" type="datetime-local" required></label>
-<label>Proposed end (optional)<input name="proposed_end_date" type="datetime-local"></label>
-<label class="full">Note (optional)<textarea name="note" rows="3"></textarea></label></div>
-<h3>Quote line items</h3><p class="helper">Enter material quantities including waste. Use Whole project for labor, other charges or discounts. Enter discounts as negative amounts.</p>
-<div id="quote-lines"></div><button id="add-quote-line" class="secondary" type="button">+ Add Line Item</button><p id="quote-line-status" role="status"></p>
-<fieldset id="summary-costs" class="form-block"><legend>Summary amounts</legend><p class="helper">Used when there are no line items. Adding a line switches the quote to itemized pricing.</p><div class="fields-grid three">
-<label>Material cost ($)<input name="estimated_material_cost" type="number" min="0" step="0.01" value="0" required></label>
-<label>Labor cost ($)<input name="estimated_labor_cost" type="number" min="0" step="0.01" value="0" required></label>
-<label>Other charges / discount ($)<input name="other_charges_or_discount" type="number" step="0.01" value="0" required></label></div></fieldset>
-</fieldset>
-<div class="builder-actions"><div><span>Draft total</span><strong id="draft-total">$0.00</strong></div><div class="actions"><button id="new-draft" type="button" class="secondary" hidden>Start Another Quote</button><button id="save-quote" type="submit">Create Quote</button></div></div>
-<div class="feedback"><p id="quote-save-status" role="status"></p><p id="saved-link-row" hidden><a id="saved-quote-link">View saved quote</a></p></div>
-</form><template id="quote-line-template"><article class="quote-line"><header class="line-header"><h4>Line item</h4><button class="remove-line" type="button">Remove</button></header><div class="line-fields"><label class="span2">Room / Area
-      <select name="room_id" aria-label="Room / Area" required>
-        <option value="">Choose a room</option>
-      </select>
-    </label><label class="span2">Type
-      <select name="item_type" aria-label="Line item type">
-        <option value="material">Flooring material</option>
-        <option value="removal">Floor removal</option>
-        <option value="labor">Installation labor</option>
-        <option value="underlayment">Underlayment</option>
-        <option value="trim_baseboard">Trim / baseboard</option>
-        <option value="stairs">Stairs</option>
-        <option value="delivery">Delivery</option>
-        <option value="other_charge">Other charge</option>
-        <option value="discount">Discount</option>
-      </select>
-    </label><label class="span2">Product
-      <select name="product_id" aria-label="Product">
-        <option value="">—</option>
-      </select>
-    </label><label class="">Quantity (including waste)<input name="quantity" aria-label="Quantity" type="number" min="0.001" step="0.001"></label><label class="">Unit<input name="quantity_unit" aria-label="Unit" maxlength="30"></label><label class="">Unit price ($)<input name="unit_price" aria-label="Unit price" type="number" min="0" step="0.0001"></label><label class="">Waste (%)<input name="waste_percent" aria-label="Waste percentage" type="number" min="0" max="100" step="0.01"></label><label class="">Amount ($)<input name="line_amount" aria-label="Line amount" type="number" step="0.01"></label></div></article></template></div></dialog><dialog id="request-quotes-dialog" class="wide" aria-labelledby="request-quotes-dialog-title"><header class="dialog-header"><div><p class="eyebrow">04 / DETAILS</p><h2 id="request-quotes-dialog-title">Existing Quotes</h2></div><button class="close-dialog" type="button" aria-label="Close Existing Quotes" autofocus>×</button></header><div class="dialog-body"><div class="inline-actions"><p class="helper">Quotes for this request only.</p><button id="refresh-quotes" class="secondary" type="button">Refresh Quotes</button></div><p id="quotes-status" role="status"></p><div class="table-scroll"><table><thead><tr><th>Quote</th><th>Total</th><th>Acceptance</th><th>Details</th></tr></thead><tbody id="existing-quotes"></tbody></table></div></div></dialog><script>
-(async () => {
-  const signedIn = await Auth.require("anna");
-  if (!signedIn) return;
+<!doctype html>
+<html lang="en">
 
-    const form = document.querySelector('#lookup');
-    const status = document.querySelector('#status');
-    const details = document.querySelector('#details');
-    const quoteForm = document.querySelector('#quote-form');
-    const quoteLines = document.querySelector('#quote-lines');
-const quoteLineTemplate = document.querySelector('#quote-line-template');
-const quoteLineStatus = document.querySelector('#quote-line-status');
-const addQuoteLineButton = document.querySelector('#add-quote-line');
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project request | Anna</title>
+  <link rel="stylesheet" href="/installation.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/workflow.css">
+  <script src="/auth.js"></script>
+  <script src="/workflow.js"></script>
+</head>
 
-let requestRooms = [];
-let lookupVersion = 0;
-WorkspaceDialogs.init();
-let activeRequestId = null, quoteSaving = false, quoteSaved = false;
-const formatMoney = value => Number(value).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-const saveStatus = document.querySelector('#quote-save-status');
-const saveButton = document.querySelector('#save-quote');
-const draftFields = document.querySelector('#draft-fields');
-const newDraft = document.querySelector('#new-draft');
-function resetSaveState() {
-  quoteSaved = false; quoteSaving = false; draftFields.disabled = false;
-  saveButton.disabled = false; saveButton.textContent = 'Create Quote';
-  newDraft.hidden = true; saveStatus.textContent = ''; delete saveStatus.dataset.tone;
-  document.querySelector('#saved-link-row').hidden = true;
-}
-function updateDraft() {
-  const rows = [...quoteLines.children];
-  document.querySelector('#summary-costs').hidden = rows.length > 0;
-  for (const input of document.querySelectorAll('#summary-costs input')) input.required = rows.length === 0;
-  let cents = 0;
-  if (rows.length) {
-    rows.forEach((row, index) => {
-      row.querySelector('h4').textContent = `Line item ${index + 1}`;
-      cents += Math.round(Number(row.querySelector('[name="line_amount"]').value || 0) * 100);
-    });
-  } else {
-    for (const input of document.querySelectorAll('#summary-costs input')) cents += Math.round(Number(input.value || 0) * 100);
-  }
-  document.querySelector('#draft-total').textContent = formatMoney(cents / 100);
-  document.querySelector('#builder-preview').textContent = quoteSaved ? 'Quote saved' : (rows.length ? `${rows.length} draft line items` : 'New quote');
-}
-quoteForm.addEventListener('input', updateDraft);
-quoteForm.addEventListener('change', updateDraft);
-let quoteListVersion = 0;
-async function loadExistingQuotes() {
-  if (!activeRequestId) return;
-  const requestId = activeRequestId, version = ++quoteListVersion;
-  const status = document.querySelector('#quotes-status');
-  const body = document.querySelector('#existing-quotes');
-  const refresh = document.querySelector('#refresh-quotes');
-  refresh.disabled = true; body.replaceChildren(); status.textContent = 'Loading quotes…';
-  document.querySelector('#quotes-preview').textContent = 'Loading quotes…';
-  try {
-    const response = await fetch('/api/dashboard', { cache: 'no-store' });
-    if (!response.ok) throw new Error('Could not load existing quotes.');
-    const data = await response.json();
-    if (version !== quoteListVersion || requestId !== activeRequestId) return;
-    if (!Array.isArray(data.quotes)) throw new Error('Could not load existing quotes.');
-    const quotes = data.quotes.filter(q => String(q.request_id) === requestId);
-    document.querySelector('#quotes-preview').textContent = `${quotes.length} quote${quotes.length === 1 ? '' : 's'}`;
-    status.textContent = quotes.length ? '' : 'No quotes for this request yet.';
-    for (const q of quotes) {
-      const row = document.createElement('tr');
-      for (const text of [`#${q.quote_id}`, formatMoney(q.total_quoted_price), q.accepted_at ? `Accepted · ${q.accepted_at}` : 'Not accepted']) {
-        const td = document.createElement('td'); td.textContent = text; row.append(td);
-      }
-      const td = document.createElement('td'), link = document.createElement('a');
-      link.href = `/quote-details.html?id=${encodeURIComponent(q.quote_id)}`;
-      link.textContent = 'View Quote'; td.append(link); row.append(td); body.append(row);
-    }
-  } catch (error) {
-    if (version === quoteListVersion && requestId === activeRequestId) {
-      status.textContent = error.message; document.querySelector('#quotes-preview').textContent = 'Unable to load quotes';
-    }
-  } finally { if (version === quoteListVersion) refresh.disabled = false; }
-}
-document.querySelector('#refresh-quotes').addEventListener('click', loadExistingQuotes);
-newDraft.addEventListener('click', () => {
-  if (quoteSaving) return;
-  quoteForm.reset(); quoteLines.replaceChildren(); resetSaveState(); updateDraft();
-  quoteForm.querySelector('[name="proposed_start_date"]').focus();
-});
-quoteForm.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!activeRequestId || quoteSaving || quoteSaved) return;
-  const start = quoteForm.elements.proposed_start_date.value, end = quoteForm.elements.proposed_end_date.value;
-  if (end && end < start) {
-    saveStatus.textContent = 'The proposed end must be on or after the proposed start.'; saveStatus.dataset.tone = 'error'; return;
-  }
-  // Capture before disabling the form so every repeated field remains aligned.
-  const body = new URLSearchParams(new FormData(quoteForm));
-  quoteSaving = true; draftFields.disabled = true; saveButton.disabled = true;
-  document.querySelector('#lookup button').disabled = true;
-  saveStatus.textContent = 'Saving quote…'; delete saveStatus.dataset.tone;
-  let uncertain = false;
-  try {
-    const response = await fetch(quoteForm.action, { method: 'POST', body });
-    const text = await response.text();
-    if (!response.ok) {
-      if (response.status >= 500) uncertain = true;
-      let message = text;
-      try { message = JSON.parse(text).error || text; } catch {}
-      throw new Error(message || 'Could not save the quote.');
-    }
-    quoteSaved = true;
-    saveStatus.textContent = text; saveButton.textContent = 'Quote Saved'; newDraft.hidden = false;
-    const match = /Quote ID:\s*(\d+)/.exec(text);
-    if (match) {
-      const link = document.querySelector('#saved-quote-link');
-      link.href = `/quote-details.html?id=${match[1]}`; link.textContent = `View Quote #${match[1]}`;
-      document.querySelector('#saved-link-row').hidden = false;
-    }
-    updateDraft();
-  } catch (error) {
-    uncertain ||= error instanceof TypeError;
-    saveStatus.dataset.tone = 'error';
-    saveStatus.textContent = `${error.message}${uncertain ? ' Check Existing Quotes before trying again; the save result could not be confirmed.' : ''}`;
-  } finally {
-    quoteSaving = false; draftFields.disabled = quoteSaved; saveButton.disabled = quoteSaved;
-    document.querySelector('#lookup button').disabled = false;
-    loadExistingQuotes();
-  }
-});
-
-
-addQuoteLineButton.addEventListener('click', async () => {
-  if (quoteForm.hidden || quoteSaving || quoteSaved || requestRooms.length === 0) return;
-  const version = lookupVersion;
-  addQuoteLineButton.disabled = true;
-  quoteLineStatus.textContent = '';
-
-  try {
-    const response = await fetch('/api/products');
-    if (!response.ok) throw new Error('Could not load products.');
-    const products = await response.json();
-    // Ignore an old product response after another request is loaded.
-    if (version !== lookupVersion || quoteForm.hidden || quoteSaving || quoteSaved) return;
-    if (!Array.isArray(products)) throw new Error('Invalid product list.');
-
-    const row = quoteLineTemplate.content.firstElementChild.cloneNode(true);
-    const field = name => row.querySelector(`[name="${name}"]`);
-    const roomSelect = field('room_id');
-    const typeSelect = field('item_type');
-    const productSelect = field('product_id');
-
-    for (const room of requestRooms) {
-      roomSelect.add(new Option(
-        `${room.room_name} (Room ${room.room_id})`, room.room_id
-      ));
-    }
-    for (const product of products) {
-      productSelect.add(new Option(product.product_name, product.product_id));
-    }
-
-    function updateAmount() {
-      if (typeSelect.value !== 'material') return;
-      const quantity = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(field('quantity').value);
-      const price = /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(field('unit_price').value);
-      if (!quantity || !price) {
-        field('line_amount').value = '';
+<body>
+  <main class="shell">
+    <header class="workspace-heading">
+      <div>
+        <p class="eyebrow">ANNA / PROJECT REQUESTS</p>
+        <h1>Project request</h1>
+        <p class="intro">From room details to a clear, itemized quote.</p>
+      </div><a class="button-link secondary" href="/dashboard.html">All Requests</a>
+    </header>
+    <section class="lookup-panel request-lookup">
+      <div>
+        <h2>Find a request</h2>
+        <p>Open a client’s project to review rooms and prepare a quote.</p>
+      </div>
+      <form id="lookup"><label>Request ID<input name="request_id" type="number" min="1" max="4294967295"
+            step="1" required></label><button type="submit">View Request</button></form>
+    </section>
+    <div class="feedback">
+      <p id="status" role="status"></p>
+    </div>
+    <section id="request-content" hidden>
+      <div class="overview-panel">
+        <div><span class="status-pill">Project request</span>
+          <h2 id="request-heading"></h2>
+          <p id="request-address"></p>
+        </div>
+        <div class="overview-facts">
+          <div><span>Requested area</span><strong id="request-space"></strong></div>
+          <div><span>Preferred start</span><strong id="request-start"></strong></div>
+        </div>
+        <div class="overview-money"><span>Client’s budget</span><strong id="request-budget"></strong></div>
+      </div>
+      <div class="order-heading">
+        <div>
+          <h2>Everything for this project</h2>
+          <p>Choose a section to take a closer look.</p>
+        </div>
+      </div>
+      <div class="section-grid workspace-grid"><button class="section-card" type="button"
+          data-dialog="request-info-dialog" aria-controls="request-info-dialog" aria-haspopup="dialog"><span
+            class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="3" width="14" height="18" rx="2" />
+                <path d="M9 8h6M9 12h6M9 16h4" />
+              </svg></span><span class="card-number">01</span></span><span class="card-title">Project
+            Details</span><span class="card-description">Review the address, budget, preferred dates and
+            client notes.</span><span class="card-footer"><span id="request-info-preview">Request
+              information</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button
+          class="section-card" type="button" data-dialog="request-rooms-dialog"
+          aria-controls="request-rooms-dialog" aria-haspopup="dialog"><span class="card-top"><span
+              class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3h18v18H3zM3 12h18M12 3v9M9 12v9" />
+              </svg></span><span class="card-number">02</span></span><span class="card-title">Rooms &
+            Materials</span><span class="card-description">See each room’s dimensions, flooring choice and
+            installation preferences.</span><span class="card-footer"><span
+              id="request-rooms-preview">Rooms</span><span class="card-arrow"
+              aria-hidden="true">↗</span></span></button><button class="section-card" type="button"
+          data-dialog="request-builder-dialog" aria-controls="request-builder-dialog"
+          aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+              </svg></span><span class="card-number">03</span></span><span class="card-title">Create
+            Quote</span><span class="card-description">Prepare line items, pricing and an installation
+            schedule.</span><span class="card-footer"><span id="builder-preview">New quote</span><span
+              class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card"
+          type="button" data-dialog="request-quotes-dialog" aria-controls="request-quotes-dialog"
+          aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2" />
+              </svg></span><span class="card-number">04</span></span><span class="card-title">Existing
+            Quotes</span><span class="card-description">Open previous quotes and check which quote the client
+            accepted.</span><span class="card-footer"><span id="quotes-preview">Loading quotes…</span><span
+              class="card-arrow" aria-hidden="true">↗</span></span></button></div>
+    </section>
+    <section id="empty-state" class="empty-state">
+      <h2>Your next project starts here</h2>
+      <p>Enter a request ID above, or choose a request from your dashboard.</p>
+    </section>
+  </main>
+  <dialog id="request-info-dialog" class="" aria-labelledby="request-info-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">01 / DETAILS</p>
+        <h2 id="request-info-dialog-title">Project Details</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Project Details" autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <div id="details"></div>
+    </div>
+  </dialog>
+  <dialog id="request-rooms-dialog" class="wide" aria-labelledby="request-rooms-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">02 / DETAILS</p>
+        <h2 id="request-rooms-dialog-title">Rooms & Materials</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Rooms & Materials"
+        autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <div id="rooms-container" class="room-grid"></div>
+    </div>
+  </dialog>
+  <dialog id="request-builder-dialog" class="wide" aria-labelledby="request-builder-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">03 / DETAILS</p>
+        <h2 id="request-builder-dialog-title">Create Quote</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Create Quote" autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <form id="quote-form" method="post" hidden>
+        <p class="helper">Prepare the price and installation schedule. Closing this window keeps your draft
+          until you leave or reload the request.</p>
+        <fieldset class="form-block" id="draft-fields">
+          <legend>Installation schedule</legend>
+          <div class="fields-grid">
+            <label>Proposed start<input name="proposed_start_date" type="datetime-local" required></label>
+            <label>Proposed end (optional)<input name="proposed_end_date" type="datetime-local"></label>
+            <label class="full">Note (optional)<textarea name="note" rows="3"></textarea></label>
+          </div>
+          <h3>Quote line items</h3>
+          <p class="helper">Enter material quantities including waste. Use Whole project for labor, other
+            charges or discounts. Enter discounts as negative amounts.</p>
+          <div id="quote-lines"></div><button id="add-quote-line" class="secondary" type="button">+ Add Line
+            Item</button>
+          <p id="quote-line-status" role="status"></p>
+          <fieldset id="summary-costs" class="form-block">
+            <legend>Summary amounts</legend>
+            <p class="helper">Used when there are no line items. Adding a line switches the quote to itemized
+              pricing.</p>
+            <div class="fields-grid three">
+              <label>Material cost ($)<input name="estimated_material_cost" type="number" min="0" step="0.01"
+                  value="0" required></label>
+              <label>Labor cost ($)<input name="estimated_labor_cost" type="number" min="0" step="0.01"
+                  value="0" required></label>
+              <label>Other charges / discount ($)<input name="other_charges_or_discount" type="number"
+                  step="0.01" value="0" required></label>
+            </div>
+          </fieldset>
+        </fieldset>
+        <div class="builder-actions">
+          <div><span>Draft total</span><strong id="draft-total">$0.00</strong></div>
+          <div class="actions"><button id="new-draft" type="button" class="secondary" hidden>Start Another
+              Quote</button><button id="save-quote" type="submit">Create Quote</button></div>
+        </div>
+        <div class="feedback">
+          <p id="quote-save-status" role="status"></p>
+          <p id="saved-link-row" hidden><a id="saved-quote-link">View saved quote</a></p>
+        </div>
+      </form><template id="quote-line-template">
+        <article class="quote-line">
+          <header class="line-header">
+            <h4>Line item</h4><button class="remove-line" type="button">Remove</button>
+          </header>
+          <div class="line-fields"><label class="span2">Room / Area
+              <select name="room_id" aria-label="Room / Area" required>
+                <option value="">Choose a room</option>
+              </select>
+            </label><label class="span2">Type
+              <select name="item_type" aria-label="Line item type">
+                <option value="material">Flooring material</option>
+                <option value="removal">Floor removal</option>
+                <option value="labor">Installation labor</option>
+                <option value="underlayment">Underlayment</option>
+                <option value="trim_baseboard">Trim / baseboard</option>
+                <option value="stairs">Stairs</option>
+                <option value="delivery">Delivery</option>
+                <option value="other_charge">Other charge</option>
+                <option value="discount">Discount</option>
+              </select>
+            </label><label class="span2">Product
+              <select name="product_id" aria-label="Product">
+                <option value="">—</option>
+              </select>
+            </label><label class="">Quantity (including waste)<input name="quantity" aria-label="Quantity"
+                type="number" min="0.001" step="0.001"></label><label class="">Unit<input name="quantity_unit"
+                aria-label="Unit" maxlength="30"></label><label class="">Unit price ($)<input
+                name="unit_price" aria-label="Unit price" type="number" min="0" step="0.0001"></label><label
+              class="">Waste (%)<input name="waste_percent" aria-label="Waste percentage" type="number"
+                min="0" max="100" step="0.01"></label><label class="">Amount ($)<input name="line_amount"
+                aria-label="Line amount" type="number" step="0.01"></label></div>
+        </article>
+      </template>
+    </div>
+  </dialog>
+  <dialog id="request-quotes-dialog" class="wide" aria-labelledby="request-quotes-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">04 / DETAILS</p>
+        <h2 id="request-quotes-dialog-title">Existing Quotes</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Existing Quotes" autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <div class="inline-actions">
+        <p class="helper">Quotes for this request only.</p><button id="refresh-quotes" class="secondary"
+          type="button">Refresh Quotes</button>
+      </div>
+      <p id="quotes-status" role="status"></p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Quote</th>
+              <th>Total</th>
+              <th>Acceptance</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="existing-quotes"></tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+  <script>
+    (async () => {
+      const signedIn = await Auth.require("anna");
+      if (!signedIn)
         return;
-      }
-      const qty = BigInt(quantity[1] + (quantity[2] || '').padEnd(3, '0'));
-      const unitPrice = BigInt(price[1] + (price[2] || '').padEnd(4, '0'));
-      const cents = (qty * unitPrice + 50000n) / 100000n;
-      field('line_amount').value =
-        `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
-    }
 
-    function updateProduct() {
-      const product = products.find(item =>
-        String(item.product_id) === productSelect.value
-      );
-      field('quantity_unit').value = product?.pricing_unit ?? '';
-      field('unit_price').value = product?.unit_price ?? '';
-      updateAmount();
-    }
+      const form = document.querySelector('#lookup');
+      const status = document.querySelector('#status');
+      const details = document.querySelector('#details');
+      const quoteForm = document.querySelector('#quote-form');
+      const quoteLines = document.querySelector('#quote-lines');
+      const quoteLineTemplate = document.querySelector('#quote-line-template');
+      const quoteLineStatus = document.querySelector('#quote-line-status');
+      const addQuoteLineButton = document.querySelector('#add-quote-line');
 
-    function useRoomProduct() {
-      if (typeSelect.value !== 'material') return;
-      const room = requestRooms.find(item => String(item.room_id) === roomSelect.value);
-      if (room) {
-        productSelect.value = String(room.product_id);
-        updateProduct();
+      let requestRooms = [];
+      let lookupVersion = 0;
+      WorkspaceDialogs.init();
+      let activeRequestId = null, quoteSaving = false, quoteSaved = false;
+      const formatMoney = value => Number(value).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+      const saveStatus = document.querySelector('#quote-save-status');
+      const saveButton = document.querySelector('#save-quote');
+      const draftFields = document.querySelector('#draft-fields');
+      const newDraft = document.querySelector('#new-draft');
+      function resetSaveState() {
+        quoteSaved = false;
+        quoteSaving = false;
+        draftFields.disabled = false;
+        saveButton.disabled = false;
+        saveButton.textContent = 'Create Quote';
+        newDraft.hidden = true;
+        saveStatus.textContent = '';
+        delete saveStatus.dataset.tone;
+        document.querySelector('#saved-link-row').hidden = true;
       }
-    }
-
-    function updateType() {
-      const material = typeSelect.value === 'material';
-      roomSelect.required = material;
-      roomSelect.options[0].textContent = material ? 'Choose a room' : 'Whole project';
-      productSelect.required = material;
-      for (const name of ['quantity', 'quantity_unit', 'unit_price']) {
-        field(name).required = material;
+      // Enable quote submission based on the current request and the draft fields.
+      function updateDraft() {
+        const rows = [...quoteLines.children];
+        document.querySelector('#summary-costs').hidden = rows.length > 0;
+        for (const input of document.querySelectorAll('#summary-costs input'))
+          input.required = rows.length === 0;
+        let cents = 0;
+        if (rows.length) {
+          rows.forEach((row, index) => {
+            row.querySelector('h4').textContent = `Line item ${index + 1}`;
+            cents += Math.round(Number(row.querySelector('[name="line_amount"]').value || 0) * 100);
+          });
+        } else {
+          for (const input of document.querySelectorAll('#summary-costs input'))
+            cents += Math.round(Number(input.value || 0) * 100);
+        }
+        document.querySelector('#draft-total').textContent = formatMoney(cents / 100);
+        document.querySelector('#builder-preview').textContent =
+          quoteSaved ? 'Quote saved' : (rows.length ? `${rows.length} draft line items` : 'New quote');
       }
-      field('line_amount').readOnly = material;
-      field('line_amount').required = !material;
-      field('line_amount').value = '';
-      if (material) {
-        useRoomProduct();
-        updateAmount();
-      } else {
-        roomSelect.value = '';
-        productSelect.value = '';
-        for (const name of ['quantity', 'quantity_unit', 'unit_price', 'waste_percent']) {
-          field(name).value = '';
+      quoteForm.addEventListener('input', updateDraft);
+      quoteForm.addEventListener('change', updateDraft);
+      let quoteListVersion = 0;
+      // Show previously saved quote versions for the request currently on screen.
+      async function loadExistingQuotes() {
+        if (!activeRequestId)
+          return;
+        const requestId = activeRequestId, version = ++quoteListVersion;
+        const status = document.querySelector('#quotes-status');
+        const body = document.querySelector('#existing-quotes');
+        const refresh = document.querySelector('#refresh-quotes');
+        refresh.disabled = true;
+        body.replaceChildren();
+        status.textContent = 'Loading quotes…';
+        document.querySelector('#quotes-preview').textContent = 'Loading quotes…';
+        try {
+          const response = await fetch('/api/dashboard', {cache: 'no-store'});
+          if (!response.ok)
+            throw new Error('Could not load existing quotes.');
+          const data = await response.json();
+          if (version !== quoteListVersion || requestId !== activeRequestId)
+            return;
+          if (!Array.isArray(data.quotes))
+            throw new Error('Could not load existing quotes.');
+          const quotes = data.quotes.filter(q => String(q.request_id) === requestId);
+          document.querySelector('#quotes-preview').textContent =
+            `${quotes.length} quote${quotes.length === 1 ? '' : 's'}`;
+          status.textContent = quotes.length ? '' : 'No quotes for this request yet.';
+          for (const q of quotes) {
+            const row = document.createElement('tr');
+            for (const text of
+                   [`#${q.quote_id}`, formatMoney(q.total_quoted_price),
+                     q.accepted_at ? `Accepted · ${q.accepted_at}` : 'Not accepted']) {
+              const td = document.createElement('td');
+              td.textContent = text;
+              row.append(td);
+            }
+            const td = document.createElement('td'), link = document.createElement('a');
+            link.href = `/quote-details.html?id=${encodeURIComponent(q.quote_id)}`;
+            link.textContent = 'View Quote';
+            td.append(link);
+            row.append(td);
+            body.append(row);
+          }
+        } catch (error) {
+          if (version === quoteListVersion && requestId === activeRequestId) {
+            status.textContent = error.message;
+            document.querySelector('#quotes-preview').textContent = 'Unable to load quotes';
+          }
+        } finally {
+          if (version === quoteListVersion)
+            refresh.disabled = false;
         }
       }
-      // Keep every field enabled so repeated form values stay aligned by row.
-    }
-
-    productSelect.addEventListener('change', updateProduct);
-    roomSelect.addEventListener('change', useRoomProduct);
-    typeSelect.addEventListener('change', updateType);
-    field('quantity').addEventListener('input', updateAmount);
-    field('unit_price').addEventListener('input', updateAmount);
-    row.querySelector('.remove-line').addEventListener('click', () => { row.remove(); updateDraft(); });
-    updateType();
-    quoteLines.append(row); updateDraft();
-  } catch {
-    if (version === lookupVersion) {
-      quoteLineStatus.textContent = 'Could not load products. Please try again.';
-    }
-  } finally {
-    if (version === lookupVersion) addQuoteLineButton.disabled = false;
-  }
-});
-
-    function addDetail(list, label, value) {
-      const term = document.createElement('dt');
-      const description = document.createElement('dd');
-      term.textContent = label;
-      description.textContent = value ?? '—';
-      list.append(term, description);
-    }
-
-    function dateOnly(value) {
-      return value ? String(value).slice(0, 10) : null;
-    }
-
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (quoteSaving) return;
-      WorkspaceDialogs.closeAll();
-      activeRequestId = null;
-      document.querySelector('#request-content').hidden = true;
-      document.querySelector('#empty-state').hidden = true;
-      document.querySelector('#rooms-container').replaceChildren();
-      lookupVersion++;
-      requestRooms = [];
-      addQuoteLineButton.disabled = true;
-      const requestId = new FormData(form).get('request_id');
-      const button = form.querySelector('button');
-      button.disabled = true;
-      details.replaceChildren();
-      quoteForm.hidden = true;
-      status.textContent = 'Loading...';
-
-      try {
-        const response = await fetch(`/api/project-requests/${requestId}`);
-
-       if (response.status === 404) {
-  status.textContent = 'Project request not found.';
-  return;
-}
-        if (!response.ok) throw new Error('Could not load the request.');
-
-        const rooms = await response.json();
-        if (!Array.isArray(rooms) || rooms.length === 0) {
-          throw new Error('No rooms found.');
-        }
-        requestRooms = rooms;
-        const request = rooms[0];
-        const summary = document.createElement('dl'); summary.className = 'summary-list';
-
-        addDetail(summary, 'Request ID', request.request_id);
-        addDetail(summary, 'Client ID', request.client_id);
-        addDetail(summary, 'Service address', request.service_address);
-        addDetail(summary, 'Preferred start date', dateOnly(request.preferred_start_date));
-        addDetail(summary, 'Preferred end date', dateOnly(request.preferred_end_date));
-        addDetail(summary, 'Budget ($)', request.proposed_budget);
-        addDetail(summary, 'Total requested area (sq. ft.)', request.total_requested_area_sqft);
-        addDetail(summary, 'Notes', request.notes);
-        details.append(summary);
-
-        const roomGrid = document.querySelector('#rooms-container');
-
-for (const [index, room] of rooms.entries()) {
-  const card = document.createElement('section');
-  card.className = 'room-card';
-
-  const heading = document.createElement('h2');
-  heading.textContent = `Room ${index + 1} · ${room.room_name}`;
-
-  const fields = document.createElement('dl');
-  addDetail(fields, 'Room ID', room.room_id);
-  addDetail(fields, 'Length (ft)', room.length_ft);
-  addDetail(fields, 'Width (ft)', room.width_ft);
-  addDetail(fields, 'Area (sq. ft.)', room.area_sqft);
-  addDetail(fields, 'Flooring product', room.product_name);
-  addDetail(fields, 'Catalog price', `$${room.unit_price} / ${room.pricing_unit}`);
-  addDetail(fields, 'Current floor type', room.current_floor_type);
-  addDetail(fields, 'Remove existing flooring?', Number(room.removal_required) ? 'Yes' : 'No');
-  addDetail(fields, 'Installation preference', room.installation_preference);
-
-  card.append(heading, fields);
-  roomGrid.append(card);
-}
-
-        status.textContent = '';
-        activeRequestId = String(request.request_id);
-        document.querySelector('#request-heading').textContent = `Request #${request.request_id}`;
-        document.querySelector('#request-address').textContent = request.service_address;
-        document.querySelector('#request-space').textContent = `${Number(request.total_requested_area_sqft).toLocaleString('en-US')} ft² · ${rooms.length} rooms`;
-        document.querySelector('#request-start').textContent = dateOnly(request.preferred_start_date) || 'Not specified';
-        document.querySelector('#request-budget').textContent = request.proposed_budget == null ? 'Not specified' : formatMoney(request.proposed_budget);
-        document.querySelector('#request-info-preview').textContent = `Client #${request.client_id}`;
-        document.querySelector('#request-rooms-preview').textContent = `${rooms.length} rooms`;
-        document.querySelector('#request-content').hidden = false;
-        resetSaveState();
+      document.querySelector('#refresh-quotes').addEventListener('click', loadExistingQuotes);
+      newDraft.addEventListener('click', () => {
+        if (quoteSaving)
+          return;
         quoteForm.reset();
         quoteLines.replaceChildren();
+        resetSaveState();
+        updateDraft();
+        quoteForm.querySelector('[name="proposed_start_date"]').focus();
+      });
+      quoteForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!activeRequestId || quoteSaving || quoteSaved)
+          return;
+        const start = quoteForm.elements.proposed_start_date.value,
+              end = quoteForm.elements.proposed_end_date.value;
+        if (end && end < start) {
+          saveStatus.textContent = 'The proposed end must be on or after the proposed start.';
+          saveStatus.dataset.tone = 'error';
+          return;
+        }
+        // Capture before disabling the form so every repeated field remains aligned.
+        const body = new URLSearchParams(new FormData(quoteForm));
+        quoteSaving = true;
+        draftFields.disabled = true;
+        saveButton.disabled = true;
+        document.querySelector('#lookup button').disabled = true;
+        saveStatus.textContent = 'Saving quote…';
+        delete saveStatus.dataset.tone;
+        let uncertain = false;
+        try {
+          const response = await fetch(quoteForm.action, {method: 'POST', body});
+          const text = await response.text();
+          if (!response.ok) {
+            if (response.status >= 500)
+              uncertain = true;
+            let message = text;
+            try {
+              message = JSON.parse(text).error || text;
+            } catch {
+            }
+            throw new Error(message || 'Could not save the quote.');
+          }
+          quoteSaved = true;
+          saveStatus.textContent = text;
+          saveButton.textContent = 'Quote Saved';
+          newDraft.hidden = false;
+          const match = /Quote ID:\s*(\d+)/.exec(text);
+          if (match) {
+            const link = document.querySelector('#saved-quote-link');
+            link.href = `/quote-details.html?id=${match[1]}`;
+            link.textContent = `View Quote #${match[1]}`;
+            document.querySelector('#saved-link-row').hidden = false;
+          }
+          updateDraft();
+        } catch (error) {
+          uncertain ||= error instanceof TypeError;
+          saveStatus.dataset.tone = 'error';
+          saveStatus.textContent = `${error.message}${
+            uncertain ? ' Check Existing Quotes before trying again; the save result could not be confirmed.' :
+                        ''}`;
+        } finally {
+          quoteSaving = false;
+          draftFields.disabled = quoteSaved;
+          saveButton.disabled = quoteSaved;
+          document.querySelector('#lookup button').disabled = false;
+          loadExistingQuotes();
+        }
+      });
+
+
+      // Build a line item from the template and configure its room and product fields.
+      addQuoteLineButton.addEventListener('click', async () => {
+        if (quoteForm.hidden || quoteSaving || quoteSaved || requestRooms.length === 0)
+          return;
+        const version = lookupVersion;
+        addQuoteLineButton.disabled = true;
         quoteLineStatus.textContent = '';
-        quoteForm.action = `/api/project-requests/${request.request_id}/quotes`;
-        quoteForm.hidden = false;
-        addQuoteLineButton.disabled = false;
-        updateDraft(); loadExistingQuotes();
-      } catch {
-        status.textContent = 'Could not load the request. Please try again.';
-      } finally {
-        button.disabled = false;
+
+        try {
+          const response = await fetch('/api/products');
+          if (!response.ok)
+            throw new Error('Could not load products.');
+          const products = await response.json();
+          // Ignore an old product response after another request is loaded.
+          if (version !== lookupVersion || quoteForm.hidden || quoteSaving || quoteSaved)
+            return;
+          if (!Array.isArray(products))
+            throw new Error('Invalid product list.');
+
+          const row = quoteLineTemplate.content.firstElementChild.cloneNode(true);
+          const field = name => row.querySelector(`[name="${name}"]`);
+          const roomSelect = field('room_id');
+          const typeSelect = field('item_type');
+          const productSelect = field('product_id');
+
+          for (const room of requestRooms) {
+            roomSelect.add(new Option(`${room.room_name} (Room ${room.room_id})`, room.room_id));
+          }
+          for (const product of products) {
+            productSelect.add(new Option(product.product_name, product.product_id));
+          }
+
+          function updateAmount() {
+            if (typeSelect.value !== 'material')
+              return;
+            const quantity = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(field('quantity').value);
+            const price = /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(field('unit_price').value);
+            if (!quantity || !price) {
+              field('line_amount').value = '';
+              return;
+            }
+            const qty = BigInt(quantity[1] + (quantity[2] || '').padEnd(3, '0'));
+            const unitPrice = BigInt(price[1] + (price[2] || '').padEnd(4, '0'));
+            const cents = (qty * unitPrice + 50000n) / 100000n;
+            field('line_amount').value = `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+          }
+
+          function updateProduct() {
+            const product = products.find(item => String(item.product_id) === productSelect.value);
+            field('quantity_unit').value = product?.pricing_unit ?? '';
+            field('unit_price').value = product?.unit_price ?? '';
+            updateAmount();
+          }
+
+          function useRoomProduct() {
+            if (typeSelect.value !== 'material')
+              return;
+            const room = requestRooms.find(item => String(item.room_id) === roomSelect.value);
+            if (room) {
+              productSelect.value = String(room.product_id);
+              updateProduct();
+            }
+          }
+
+          function updateType() {
+            const material = typeSelect.value === 'material';
+            roomSelect.required = material;
+            roomSelect.options[0].textContent = material ? 'Choose a room' : 'Whole project';
+            productSelect.required = material;
+            for (const name of ['quantity', 'quantity_unit', 'unit_price']) {
+              field(name).required = material;
+            }
+            field('line_amount').readOnly = material;
+            field('line_amount').required = !material;
+            field('line_amount').value = '';
+            if (material) {
+              useRoomProduct();
+              updateAmount();
+            } else {
+              roomSelect.value = '';
+              productSelect.value = '';
+              for (const name of ['quantity', 'quantity_unit', 'unit_price', 'waste_percent']) {
+                field(name).value = '';
+              }
+            }
+            // Keep every field enabled so repeated form values stay aligned by row.
+          }
+
+          productSelect.addEventListener('change', updateProduct);
+          roomSelect.addEventListener('change', useRoomProduct);
+          typeSelect.addEventListener('change', updateType);
+          field('quantity').addEventListener('input', updateAmount);
+          field('unit_price').addEventListener('input', updateAmount);
+          row.querySelector('.remove-line').addEventListener('click', () => {
+            row.remove();
+            updateDraft();
+          });
+          updateType();
+          quoteLines.append(row);
+          updateDraft();
+        } catch {
+          if (version === lookupVersion) {
+            quoteLineStatus.textContent = 'Could not load products. Please try again.';
+          }
+        } finally {
+          if (version === lookupVersion)
+            addQuoteLineButton.disabled = false;
+        }
+      });
+
+      function addDetail(list, label, value) {
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value ?? '—';
+        list.append(term, description);
       }
-    });
+
+      function dateOnly(value) {
+        return value ? String(value).slice(0, 10) : null;
+      }
+
+      // Load request details and its rooms before opening the quote editor.
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (quoteSaving)
+          return;
+        WorkspaceDialogs.closeAll();
+        activeRequestId = null;
+        document.querySelector('#request-content').hidden = true;
+        document.querySelector('#empty-state').hidden = true;
+        document.querySelector('#rooms-container').replaceChildren();
+        lookupVersion++;
+        requestRooms = [];
+        addQuoteLineButton.disabled = true;
+        const requestId = new FormData(form).get('request_id');
+        const button = form.querySelector('button');
+        button.disabled = true;
+        details.replaceChildren();
+        quoteForm.hidden = true;
+        status.textContent = 'Loading...';
+
+        try {
+          const response = await fetch(`/api/project-requests/${requestId}`);
+
+          if (response.status === 404) {
+            status.textContent = 'Project request not found.';
+            return;
+          }
+          if (!response.ok)
+            throw new Error('Could not load the request.');
+
+          const rooms = await response.json();
+          if (!Array.isArray(rooms) || rooms.length === 0) {
+            throw new Error('No rooms found.');
+          }
+          requestRooms = rooms;
+          const request = rooms[0];
+          const summary = document.createElement('dl');
+          summary.className = 'summary-list';
+
+          addDetail(summary, 'Request ID', request.request_id);
+          addDetail(summary, 'Client ID', request.client_id);
+          addDetail(summary, 'Service address', request.service_address);
+          addDetail(summary, 'Preferred start date', dateOnly(request.preferred_start_date));
+          addDetail(summary, 'Preferred end date', dateOnly(request.preferred_end_date));
+          addDetail(summary, 'Budget ($)', request.proposed_budget);
+          addDetail(summary, 'Total requested area (sq. ft.)', request.total_requested_area_sqft);
+          addDetail(summary, 'Notes', request.notes);
+          details.append(summary);
+
+          const roomGrid = document.querySelector('#rooms-container');
+
+          for (const [index, room] of rooms.entries()) {
+            const card = document.createElement('section');
+            card.className = 'room-card';
+
+            const heading = document.createElement('h2');
+            heading.textContent = `Room ${index + 1} · ${room.room_name}`;
+
+            const fields = document.createElement('dl');
+            addDetail(fields, 'Room ID', room.room_id);
+            addDetail(fields, 'Length (ft)', room.length_ft);
+            addDetail(fields, 'Width (ft)', room.width_ft);
+            addDetail(fields, 'Area (sq. ft.)', room.area_sqft);
+            addDetail(fields, 'Flooring product', room.product_name);
+            addDetail(fields, 'Catalog price', `$${room.unit_price} / ${room.pricing_unit}`);
+            addDetail(fields, 'Current floor type', room.current_floor_type);
+            addDetail(fields, 'Remove existing flooring?', Number(room.removal_required) ? 'Yes' : 'No');
+            addDetail(fields, 'Installation preference', room.installation_preference);
+
+            card.append(heading, fields);
+            roomGrid.append(card);
+          }
+
+          status.textContent = '';
+          activeRequestId = String(request.request_id);
+          document.querySelector('#request-heading').textContent = `Request #${request.request_id}`;
+          document.querySelector('#request-address').textContent = request.service_address;
+          document.querySelector('#request-space').textContent =
+            `${Number(request.total_requested_area_sqft).toLocaleString('en-US')} ft² · ${rooms.length} rooms`;
+          document.querySelector('#request-start').textContent =
+            dateOnly(request.preferred_start_date) || 'Not specified';
+          document.querySelector('#request-budget').textContent =
+            request.proposed_budget == null ? 'Not specified' : formatMoney(request.proposed_budget);
+          document.querySelector('#request-info-preview').textContent = `Client #${request.client_id}`;
+          document.querySelector('#request-rooms-preview').textContent = `${rooms.length} rooms`;
+          document.querySelector('#request-content').hidden = false;
+          resetSaveState();
+          quoteForm.reset();
+          quoteLines.replaceChildren();
+          quoteLineStatus.textContent = '';
+          quoteForm.action = `/api/project-requests/${request.request_id}/quotes`;
+          quoteForm.hidden = false;
+          addQuoteLineButton.disabled = false;
+          updateDraft();
+          loadExistingQuotes();
+        } catch {
+          status.textContent = 'Could not load the request. Please try again.';
+        } finally {
+          button.disabled = false;
+        }
+      });
       const linkedRequest = new URLSearchParams(location.search).get('id');
-    if (/^[1-9]\d*$/.test(linkedRequest || '')) {
-      form.querySelector('[name="request_id"]').value = linkedRequest;
-      form.requestSubmit();
-    }
-})().catch(error => console.error(error));
-</script></body></html>
+      if (/^[1-9]\d*$/.test(linkedRequest || '')) {
+        form.querySelector('[name="request_id"]').value = linkedRequest;
+        form.requestSubmit();
+      }
+    })()
+      .catch(error => console.error(error));
+  </script>
+</body>
+
+</html>

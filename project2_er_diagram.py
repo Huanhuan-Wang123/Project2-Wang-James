@@ -150,6 +150,7 @@ class DiagramPage:
             c.setFont("Vera", 9)
             c.drawCentredString(x, baseline - 15, node.reference)
 
+    # Draw connectors first so the nodes cover the ends of the lines.
     def finish(self, notes):
         c = self.canvas
         c.setFillColor(ACCENT)
@@ -188,6 +189,7 @@ OPTIONAL_ONE = (0, 1)
 EXACTLY_ONE = (1, 1)
 
 
+# Page definitions specify the entities, constraints, labels, and coordinates.
 def requests_and_products(canvas):
     p = DiagramPage(canvas, 1, "Clients, requests and products")
     client = p.entity("Client", 245, 265, ("client_id", 245, 161), [

@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS auth_accounts (
   CONSTRAINT auth_role_check CHECK ((role = 'anna' AND client_id IS NULL) OR (role = 'client' AND client_id IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Each session belongs to an account and has its own expiry and CSRF token.
 CREATE TABLE IF NOT EXISTS auth_sessions (
   token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   account_id INT UNSIGNED NOT NULL,

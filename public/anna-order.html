@@ -130,176 +130,277 @@
   </section>
 </dialog>
 <script>
-(async () => {
-  const signedIn = await Auth.require("anna");
-  if (!signedIn) return;
+  (async () => {
+    const signedIn = await Auth.require("anna");
+    if (!signedIn)
+      return;
 
-const lookup=document.querySelector('#lookup');
-const status=document.querySelector('#status');
-const result=document.querySelector('#result');
-const content=document.querySelector('#content');
-const summary=document.querySelector('#summary');
-const startForm=document.querySelector('#start-form');
-const progressForm=document.querySelector('#progress-form');
-const itemsBody=document.querySelector('#items');
-const confirmation=document.querySelector('#complete-confirmation');
-const note=document.querySelector('#completion-note');
-const actualDate=document.querySelector('#actual-date');
-// Open a section, and show its save messages inside the pop-up.
-const feedback=document.querySelector('#feedback');
-for(const button of document.querySelectorAll('[data-dialog]')) {
-  button.addEventListener('click',()=>{
-    const dialog=document.getElementById(button.dataset.dialog);
-    dialog.querySelector('.dialog-feedback').appendChild(feedback);
-    dialog.showModal();
-    document.body.classList.add('modal-open');
-  });
-}
-for(const dialog of document.querySelectorAll('dialog')) {
-  dialog.querySelector('.close-dialog').addEventListener('click',()=>dialog.close());
-  // Escape also closes a native dialog. Keep messages visible on the main page.
-  dialog.addEventListener('close',()=>{
-    if(dialog.contains(feedback)) document.querySelector('#page-feedback').appendChild(feedback);
-    if(!document.querySelector('dialog[open]')) document.body.classList.remove('modal-open');
-  });
-  dialog.addEventListener('click',event=>{
-    const bounds=dialog.getBoundingClientRect();
-    if(event.target===dialog && (event.clientX<bounds.left || event.clientX>bounds.right ||
-      event.clientY<bounds.top || event.clientY>bounds.bottom)) dialog.close();
-  });
-}
-let currentOrder=null;
-let currentBill=null;
-const issueConfirmation=document.querySelector('#issue-confirmation');
-let busy=false;
-const labels={scheduled:'Scheduled — waiting for installation',in_progress:'Installation in progress',completed:'Installation completed',canceled:'Order canceled'};
-function controls() {
-  const editable=currentOrder?.status==='in_progress'&&!busy;
-  document.querySelector('#view-order').disabled=busy;
-  lookup.elements.order_id.disabled=busy;
-  for(const input of progressForm.querySelectorAll('input, textarea')) input.disabled=!editable;
-  document.querySelector('#save-progress').disabled=!editable;
-  document.querySelector('#complete-order').disabled=!editable||!confirmation.checked;
-  startForm.querySelector('button').disabled=busy||currentOrder?.status!=='scheduled';
-  actualDate.disabled=busy;
-  const canIssue=currentOrder?.status==='completed'&&!currentBill&&!busy;
-  issueConfirmation.disabled=!canIssue;
-  document.querySelector('#issue-bill').disabled=!canIssue||!issueConfirmation.checked;
-}
-async function jsonResponse(response) {
-  let data;
-  try {data=await response.json();} catch {throw new Error('Unexpected response. Check that the updated app.js is running.');}
-  if(!response.ok) throw new Error(data.error||'Could not complete the request.');
-  return data;
-}
-function cell(row,text) {const td=document.createElement('td');td.textContent=text??'—';row.appendChild(td);return td;}
-async function loadOrder(id) {
-  currentOrder=null;currentBill=null;issueConfirmation.checked=false;
-  busy=true;controls();content.hidden=true;summary.replaceChildren();itemsBody.replaceChildren();
-  status.textContent='Loading order...';status.dataset.tone='';confirmation.checked=false;
-  document.querySelector('#empty-state').hidden=true;
-  try {
-    const data=await jsonResponse(await fetch(`/api/anna/orders/${encodeURIComponent(id)}`,{cache:'no-store'}));
-    if(!data.order||!Array.isArray(data.items))throw new Error('Invalid order response.');
-    currentOrder=data.order;
-    currentBill=data.bill??null;
-    const o=currentOrder;
-    const price=Number(o.agreed_price).toLocaleString('en-US',{style:'currency',currency:'USD'});
-    document.querySelector('#order-title').textContent=`Order #${o.order_id}`;
-    document.querySelector('#order-address').textContent=o.service_address;
-    document.querySelector('#order-status').dataset.state=o.status;
-    document.querySelector('#details-preview').textContent=`${price} agreed price`;
-    document.querySelector('#materials-preview').textContent=`${data.items.length} material ${data.items.length===1?'item':'items'}`;
-    document.querySelector('#bill-preview').textContent=currentBill
-      ? `Bill #${currentBill.bill_id} · ${currentBill.status}`
-      : o.status==='completed' ? 'Ready to create' : 'Not issued yet';
-    document.querySelector('#bill-amount').textContent=price;
-    const billLinkRow=document.querySelector('#bill-link-row');
-    billLinkRow.hidden=!currentBill;
-    document.querySelector('#issue-bill-form').hidden=!!currentBill;
-    document.querySelector('#issue-description').textContent=
-      `I confirm that ${Number(o.agreed_price).toLocaleString('en-US',{style:'currency',currency:'USD'})} should be billed for Order ${o.order_id}.`;
-    if(currentBill){
-      const link=document.querySelector('#bill-link');
-      link.href=`/bill-details.html?id=${encodeURIComponent(currentBill.bill_id)}&viewer=anna`;
-      link.textContent=`View Bill ${currentBill.bill_id}`;
-      document.querySelector('#bill-status').textContent=`Bill ${currentBill.bill_id} exists. Status: ${currentBill.status}. Version: ${currentBill.version_number??'not recorded'}.`;
-    }else{
-      document.querySelector('#bill-status').textContent=o.status==='completed'
-        ? 'Installation is complete. You can issue the first bill.'
-        : 'A bill can be issued after installation is completed.';
+    const lookup = document.querySelector('#lookup');
+    const status = document.querySelector('#status');
+    const result = document.querySelector('#result');
+    const content = document.querySelector('#content');
+    const summary = document.querySelector('#summary');
+    const startForm = document.querySelector('#start-form');
+    const progressForm = document.querySelector('#progress-form');
+    const itemsBody = document.querySelector('#items');
+    const confirmation = document.querySelector('#complete-confirmation');
+    const note = document.querySelector('#completion-note');
+    const actualDate = document.querySelector('#actual-date');
+    // Open a section, and show its save messages inside the pop-up.
+    const feedback = document.querySelector('#feedback');
+    for (const button of document.querySelectorAll('[data-dialog]')) {
+      button.addEventListener('click', () => {
+        const dialog = document.getElementById(button.dataset.dialog);
+        dialog.querySelector('.dialog-feedback').appendChild(feedback);
+        dialog.showModal();
+        document.body.classList.add('modal-open');
+      });
     }
-    document.querySelector('#order-status').textContent=labels[o.status]||o.status;
-    for(const [name,value] of [
-      ['Order ID',o.order_id],['Client ID',o.client_id],['Request ID',o.request_id],['Accepted Quote ID',o.accepted_quote_id],
-      ['Service address',o.service_address],['Agreed price',Number(o.agreed_price).toLocaleString('en-US',{style:'currency',currency:'USD'})],
-      ['Scheduled start',o.scheduled_start_at],['Actual installation date',o.actual_installation_date||'Not recorded'],
-      ['Completed at',o.completed_date||'Not recorded']
-    ]) {const row=document.createElement('tr');const th=document.createElement('th');th.scope='row';th.textContent=name;row.appendChild(th);cell(row,value);summary.appendChild(row);}
-    startForm.hidden=o.status!=='scheduled';
-    actualDate.min=o.create_date.slice(0,10);actualDate.max=o.server_today;
-    actualDate.value=o.actual_installation_date||o.server_today;
-    note.value=o.completion_note||'';
-    for(const item of data.items) {
-      const row=document.createElement('tr');
-      cell(row,item.room_name||'Room not specified');cell(row,item.product_name||'Product');
-      cell(row,item.estimated_quantity);cell(row,item.quantity_unit);
-      const hidden=document.createElement('input');hidden.type='hidden';hidden.name='order_item_id';hidden.value=item.order_item_id;
-      row.children[0].appendChild(hidden);
-      for(const [name,value,label] of [['actual_quantity_used',item.actual_quantity_used,'Actual quantity used'],['installed_area_sqft',item.installed_area_sqft,'Installed area in square feet']]) {
-        const td=cell(row,'');const input=document.createElement('input');input.type='number';input.name=name;
-        input.min='0';input.max='999999999.999';input.step='0.001';input.required=true;input.value=value??'';
-        input.setAttribute('aria-label',`${label}: ${item.room_name||'material item'}`);td.appendChild(input);
+    for (const dialog of document.querySelectorAll('dialog')) {
+      dialog.querySelector('.close-dialog').addEventListener('click', () => dialog.close());
+      // Escape also closes a native dialog. Keep messages visible on the main page.
+      dialog.addEventListener('close', () => {
+        if (dialog.contains(feedback))
+          document.querySelector('#page-feedback').appendChild(feedback);
+        if (!document.querySelector('dialog[open]'))
+          document.body.classList.remove('modal-open');
+      });
+      dialog.addEventListener('click', event => {
+        const bounds = dialog.getBoundingClientRect();
+        if (
+          event.target === dialog &&
+          (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top ||
+           event.clientY > bounds.bottom))
+          dialog.close();
+      });
+    }
+    let currentOrder = null;
+    let currentBill = null;
+    const issueConfirmation = document.querySelector('#issue-confirmation');
+    let busy = false;
+    const labels = {
+      scheduled: 'Scheduled — waiting for installation',
+      in_progress: 'Installation in progress',
+      completed: 'Installation completed',
+      canceled: 'Order canceled'
+    };
+    // Enable actions according to the loaded order, its status, and the confirmation controls.
+    function controls() {
+      const editable = currentOrder?.status === 'in_progress' && !busy;
+      document.querySelector('#view-order').disabled = busy;
+      lookup.elements.order_id.disabled = busy;
+      for (const input of progressForm.querySelectorAll('input, textarea'))
+        input.disabled = !editable;
+      document.querySelector('#save-progress').disabled = !editable;
+      document.querySelector('#complete-order').disabled = !editable || !confirmation.checked;
+      startForm.querySelector('button').disabled = busy || currentOrder?.status !== 'scheduled';
+      actualDate.disabled = busy;
+      const canIssue = currentOrder?.status === 'completed' && !currentBill && !busy;
+      issueConfirmation.disabled = !canIssue;
+      document.querySelector('#issue-bill').disabled = !canIssue || !issueConfirmation.checked;
+    }
+    async function jsonResponse(response) {
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('Unexpected response. Check that the updated app.js is running.');
       }
-      itemsBody.appendChild(row);
+      if (!response.ok)
+        throw new Error(data.error || 'Could not complete the request.');
+      return data;
     }
-    document.querySelector('#items-status').textContent=data.items.length?'':'No material items were recorded for this order.';
-    content.hidden=false;status.textContent='';
-  } catch(error) {
-    status.textContent=error.message;status.dataset.tone='error';currentOrder=null;
-    document.querySelector('#empty-state').hidden=false;
-    for(const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-  }
-  finally {busy=false;controls();}
-}
-lookup.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;result.textContent='';await loadOrder(lookup.elements.order_id.value);});
-confirmation.addEventListener('change',controls);
-async function postAction(path,body) {
-  const id=currentOrder.order_id;
-  busy=true;controls();result.textContent='Saving...';result.dataset.tone='';
-  try {
-    const data=await jsonResponse(await fetch(`/api/anna/orders/${id}/${path}`,{
-      method:'POST',headers:{'X-Requested-With':'anna-order-page'},body
-    }));
-    result.textContent=data.message;
-    await loadOrder(id);
-  }catch(error){
-    result.dataset.tone='error';
-    result.textContent=`${error.message} Refresh this order before retrying if the result is uncertain.`;
-  }finally{busy=false;controls();}
-}
-startForm.addEventListener('submit',async event=>{
-  event.preventDefault();if(busy||currentOrder?.status!=='scheduled')return;
-  await postAction('start',new URLSearchParams({actual_installation_date:actualDate.value}));
-});
-progressForm.addEventListener('submit',async event=>{
-  event.preventDefault();if(busy||currentOrder?.status!=='in_progress')return;
-  const action=event.submitter?.value||'save';
-  if(action==='complete'&&!confirmation.checked)return;
-  // Collect values before controls are disabled, preserving every row.
-  const body=new URLSearchParams(new FormData(progressForm));
-  body.set('action',action);if(action==='complete')body.set('confirmed','yes');
-  await postAction('progress',body);
-});
-issueConfirmation.addEventListener('change',controls);
-document.querySelector('#issue-bill-form').addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(busy||currentOrder?.status!=='completed'||currentBill||!issueConfirmation.checked)return;
-  await postAction('bill',new URLSearchParams({confirmed:'yes'}));
-});
-const initialId=new URLSearchParams(location.search).get('id');
-if(initialId){lookup.elements.order_id.value=initialId;loadOrder(initialId);}else controls();
-})().catch(error => console.error(error));
+    function cell(row, text) {
+      const td = document.createElement('td');
+      td.textContent = text ?? '—';
+      row.appendChild(td);
+      return td;
+    }
+    // Load the order and populate the actual quantity and installed area fields per material item.
+    async function loadOrder(id) {
+      currentOrder = null;
+      currentBill = null;
+      issueConfirmation.checked = false;
+      busy = true;
+      controls();
+      content.hidden = true;
+      summary.replaceChildren();
+      itemsBody.replaceChildren();
+      status.textContent = 'Loading order...';
+      status.dataset.tone = '';
+      confirmation.checked = false;
+      document.querySelector('#empty-state').hidden = true;
+      try {
+        const data =
+          await jsonResponse(await fetch(`/api/anna/orders/${encodeURIComponent(id)}`, {cache: 'no-store'}));
+        if (!data.order || !Array.isArray(data.items))
+          throw new Error('Invalid order response.');
+        currentOrder = data.order;
+        currentBill = data.bill ?? null;
+        const o = currentOrder;
+        const price = Number(o.agreed_price).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+        document.querySelector('#order-title').textContent = `Order #${o.order_id}`;
+        document.querySelector('#order-address').textContent = o.service_address;
+        document.querySelector('#order-status').dataset.state = o.status;
+        document.querySelector('#details-preview').textContent = `${price} agreed price`;
+        document.querySelector('#materials-preview').textContent =
+          `${data.items.length} material ${data.items.length === 1 ? 'item' : 'items'}`;
+        document.querySelector('#bill-preview').textContent = currentBill ?
+          `Bill #${currentBill.bill_id} · ${currentBill.status}` :
+          o.status === 'completed' ? 'Ready to create' :
+                                     'Not issued yet';
+        document.querySelector('#bill-amount').textContent = price;
+        const billLinkRow = document.querySelector('#bill-link-row');
+        billLinkRow.hidden = !currentBill;
+        document.querySelector('#issue-bill-form').hidden = !!currentBill;
+        document.querySelector('#issue-description').textContent =
+          `I confirm that ${Number(o.agreed_price).toLocaleString('en-US', {
+            style: 'currency',
+            currency: 'USD'
+          })} should be billed for Order ${o.order_id}.`;
+        if (currentBill) {
+          const link = document.querySelector('#bill-link');
+          link.href = `/bill-details.html?id=${encodeURIComponent(currentBill.bill_id)}&viewer=anna`;
+          link.textContent = `View Bill ${currentBill.bill_id}`;
+          document.querySelector('#bill-status').textContent = `Bill ${currentBill.bill_id} exists. Status: ${
+            currentBill.status}. Version: ${currentBill.version_number ?? 'not recorded'}.`;
+        } else {
+          document.querySelector('#bill-status').textContent = o.status === 'completed' ?
+            'Installation is complete. You can issue the first bill.' :
+            'A bill can be issued after installation is completed.';
+        }
+        document.querySelector('#order-status').textContent = labels[o.status] || o.status;
+        for (const [name, value] of [
+               ['Order ID', o.order_id], ['Client ID', o.client_id], ['Request ID', o.request_id],
+               ['Accepted Quote ID', o.accepted_quote_id], ['Service address', o.service_address],
+               [
+                 'Agreed price',
+                 Number(o.agreed_price).toLocaleString('en-US', {style: 'currency', currency: 'USD'})
+               ],
+               ['Scheduled start', o.scheduled_start_at],
+               ['Actual installation date', o.actual_installation_date || 'Not recorded'],
+               ['Completed at', o.completed_date || 'Not recorded']]) {
+          const row = document.createElement('tr');
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = name;
+          row.appendChild(th);
+          cell(row, value);
+          summary.appendChild(row);
+        }
+        startForm.hidden = o.status !== 'scheduled';
+        actualDate.min = o.create_date.slice(0, 10);
+        actualDate.max = o.server_today;
+        actualDate.value = o.actual_installation_date || o.server_today;
+        note.value = o.completion_note || '';
+        for (const item of data.items) {
+          const row = document.createElement('tr');
+          cell(row, item.room_name || 'Room not specified');
+          cell(row, item.product_name || 'Product');
+          cell(row, item.estimated_quantity);
+          cell(row, item.quantity_unit);
+          const hidden = document.createElement('input');
+          hidden.type = 'hidden';
+          hidden.name = 'order_item_id';
+          hidden.value = item.order_item_id;
+          row.children[0].appendChild(hidden);
+          for (const [name, value, label] of [
+                 ['actual_quantity_used', item.actual_quantity_used, 'Actual quantity used'],
+                 ['installed_area_sqft', item.installed_area_sqft, 'Installed area in square feet']]) {
+            const td = cell(row, '');
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.name = name;
+            input.min = '0';
+            input.max = '999999999.999';
+            input.step = '0.001';
+            input.required = true;
+            input.value = value ?? '';
+            input.setAttribute('aria-label', `${label}: ${item.room_name || 'material item'}`);
+            td.appendChild(input);
+          }
+          itemsBody.appendChild(row);
+        }
+        document.querySelector('#items-status').textContent =
+          data.items.length ? '' : 'No material items were recorded for this order.';
+        content.hidden = false;
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+        status.dataset.tone = 'error';
+        currentOrder = null;
+        document.querySelector('#empty-state').hidden = false;
+        for (const dialog of document.querySelectorAll('dialog[open]'))
+          dialog.close();
+      } finally {
+        busy = false;
+        controls();
+      }
+    }
+    lookup.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy)
+        return;
+      result.textContent = '';
+      await loadOrder(lookup.elements.order_id.value);
+    });
+    confirmation.addEventListener('change', controls);
+    // Use the same submit-and-reload flow for starting, updating, completing, and billing an order.
+    async function postAction(path, body) {
+      const id = currentOrder.order_id;
+      busy = true;
+      controls();
+      result.textContent = 'Saving...';
+      result.dataset.tone = '';
+      try {
+        const data = await jsonResponse(await fetch(
+          `/api/anna/orders/${id}/${path}`,
+          {method: 'POST', headers: {'X-Requested-With': 'anna-order-page'}, body}));
+        result.textContent = data.message;
+        await loadOrder(id);
+      } catch (error) {
+        result.dataset.tone = 'error';
+        result.textContent = `${error.message} Refresh this order before retrying if the result is uncertain.`;
+      } finally {
+        busy = false;
+        controls();
+      }
+    }
+    startForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || currentOrder?.status !== 'scheduled')
+        return;
+      await postAction('start', new URLSearchParams({actual_installation_date: actualDate.value}));
+    });
+    progressForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || currentOrder?.status !== 'in_progress')
+        return;
+      const action = event.submitter?.value || 'save';
+      if (action === 'complete' && !confirmation.checked)
+        return;
+      // Collect values before controls are disabled, preserving every row.
+      const body = new URLSearchParams(new FormData(progressForm));
+      body.set('action', action);
+      if (action === 'complete')
+        body.set('confirmed', 'yes');
+      await postAction('progress', body);
+    });
+    issueConfirmation.addEventListener('change', controls);
+    document.querySelector('#issue-bill-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || currentOrder?.status !== 'completed' || currentBill || !issueConfirmation.checked)
+        return;
+      await postAction('bill', new URLSearchParams({confirmed: 'yes'}));
+    });
+    const initialId = new URLSearchParams(location.search).get('id');
+    if (initialId) {
+      lookup.elements.order_id.value = initialId;
+      loadOrder(initialId);
+    } else
+      controls();
+  })()
+    .catch(error => console.error(error));
 </script>
 </body>
 </html>

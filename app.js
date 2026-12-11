@@ -10,6 +10,7 @@ const { randomUUID } = require('node:crypto');
 app.disable('x-powered-by');
 app.use(express.urlencoded({ extended: false, limit: '256kb', parameterLimit: 2000 }));
 
+// Use one MySQL connection pool for authentication, reports, and workflow routes.
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT),
@@ -22,6 +23,7 @@ const { createAuth } = require('./lib/auth');
 const auth = createAuth(pool);
 const requireClient = auth.requireRole('client');
 const requireAnna = auth.requireRole('anna');
+// Resolve identity before checking write permissions, page access, or business routes.
 app.use(auth.loadSession);
 app.use(auth.writeProtection);
 auth.install(app);
@@ -38,6 +40,7 @@ app.get('/health', requireAnna, async (req, res) => {
     res.status(500).json({ connected: false });
   }
 });
+// Project requests and flooring catalog. A request and its rooms are saved together.
 app.post('/project-requests', requireClient, async (req, res) => {
   const body = req.body ?? {};
   const text = value => typeof value === 'string' ? value.trim() : '';
@@ -210,6 +213,7 @@ app.get('/api/project-requests/:requestId', auth.recordAccess('request'), async 
     return res.status(500).json({ error: 'Could not load the project request.' });
   }
 }); 
+// Quote drafting. Each saved quote has its own totals, dates, and line items.
 app.post('/api/project-requests/:requestId/quotes', requireAnna, async (req, res) => {
   const { requestId } = req.params;
   const body = req.body ?? {};
@@ -477,6 +481,7 @@ function quoteActionError(status, message) {
   return error;
 }
 
+// Negotiation state connects all quote versions and the eventual order to one request.
 async function ownedQuote(db, quoteId, clientId, lock = false) {
   if (!/^[1-9]\d{0,9}$/.test(quoteId) || Number(quoteId) > 4294967295) {
     throw quoteActionError(400, 'Invalid quote ID.');
@@ -594,6 +599,7 @@ app.post('/api/quotes/:quoteId/messages', requireClient, async (req, res) => {
   });
 });
 
+// Accept the quote and copy its agreed terms and material estimates into a single order.
 app.post('/api/quotes/:quoteId/accept', requireClient, async (req, res) => {
   if (req.body?.confirmed !== 'yes') {
     return res.status(400).json({ error: 'Confirm that you accept this quote before submitting.' });
@@ -731,6 +737,7 @@ app.get('/api/orders/:orderId', requireClient, sendOrderDetails);
 
 app.get('/api/anna/orders/:orderId', requireAnna, sendOrderDetails);
 
+// Anna’s installation actions share an order lock so updates see the current status.
 async function annaOrderTransaction(req, res, action) {
   const { orderId } = req.params;
   if (!/^[1-9]\d{0,9}$/.test(orderId) || Number(orderId) > 4294967295) {
@@ -870,6 +877,7 @@ async function orderBillSummary(db, orderId) {
   return rows[0] ?? null;
 }
 
+// Issue the initial bill for a completed order and save the first bill version.
 app.post('/api/anna/orders/:orderId/bill', requireAnna, async (req, res) => {
   if (req.body?.confirmed !== 'yes') {
     return res.status(400).json({ error: 'Confirm that you want to issue the bill.' });
@@ -999,6 +1007,7 @@ app.get('/api/bills/:billId', requireClient, sendBillDetails);
 app.get('/api/anna/bills/:billId', requireAnna, sendBillDetails);
 
 // Bill discussions: the server fixes the actor role and checks ownership/version.
+// Dispute and reply history is recorded against the bill version under discussion.
 async function recordBillMessage(req, res, actorRole) {
   const { billId } = req.params;
   const versionId = req.body?.bill_version_id;
@@ -1085,6 +1094,7 @@ function billDecimal(cents) {
   const absolute = cents < 0n ? -cents : cents;
   return `${cents < 0n ? '-' : ''}${absolute / 100n}.${String(absolute % 100n).padStart(2, '0')}`;
 }
+// Create a new bill version with its own items and preserve the earlier versions.
 async function createBillRevision(req, res) {
   const { billId } = req.params;
   const body = req.body ?? {};
@@ -1263,6 +1273,7 @@ app.use((error, req, res, next) => {
   console.error('Request failed:', error.code || error.name);
   res.status(error.status === 413 ? 413 : 500).json({ error: error.status === 413 ? 'The submitted form is too large.' : 'Could not complete the request.' });
 });
+// Start the local server only when launched directly. Tests import the app and supply their own server.
 if (require.main === module) {
   Promise.all([
     pool.query('SELECT account_id FROM auth_accounts LIMIT 0'),

@@ -11,6 +11,7 @@
 -- Issue bills only for completed orders. Insert revisions as new versions with their own line items.
 -- On successful payment, validate the payable version and full amount and update bills.status in one transaction.
 
+-- Client records and flooring catalog. Login tables are in sql/auth-schema.sql.
 CREATE TABLE clients (
     client_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     first_name VARCHAR(80) NOT NULL,
@@ -39,6 +40,7 @@ CREATE TABLE products (
     CHECK (coverage_sqft_per_box > 0)
 ) ENGINE=InnoDB;
 
+-- Requests, individual rooms, and photo slots. The room rows supply the area total.
 CREATE TABLE project_requests (
     request_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     client_id INT UNSIGNED NOT NULL,
@@ -84,6 +86,7 @@ CREATE TABLE project_photos (
     CHECK (photo_slot BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
+-- Quote versions, line items, and negotiation history.
 CREATE TABLE quotes (
     quote_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     request_id INT UNSIGNED NOT NULL,
@@ -143,6 +146,7 @@ CREATE TABLE negotiation_events (
     CHECK (event_type <> 'request_rejected' OR (message IS NOT NULL AND CHAR_LENGTH(TRIM(message)) > 0))
 ) ENGINE=InnoDB;
 
+-- Accepted orders and per-room material estimates and usage.
 CREATE TABLE installation_orders (
     order_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     request_id INT UNSIGNED NOT NULL,
@@ -186,6 +190,7 @@ CREATE TABLE order_items (
     CHECK (actual_quantity_used >= 0 AND installed_area_sqft >= 0)
 ) ENGINE=InnoDB;
 
+-- One bill per order, with versioned items, dispute history, and a settlement record.
 CREATE TABLE bills (
     bill_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_id INT UNSIGNED NOT NULL,

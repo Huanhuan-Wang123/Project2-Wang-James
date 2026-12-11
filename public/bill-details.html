@@ -209,268 +209,500 @@
   </div>
 </dialog>
 <script>
-(async () => {
-  const signedIn = await Auth.require("anna");
-  if (!signedIn) return;
+  (async () => {
+    const signedIn = await Auth.require("anna");
+    if (!signedIn)
+      return;
 
-const params=new URLSearchParams(location.search);
-const billId=params.get('id');
-const anna=true;
-const apiPrefix=anna?'/api/anna/bills':'/api/bills';
-const status=document.querySelector('#status');
-const content=document.querySelector('#content');
-const versions=document.querySelector('#version-select');
-const refresh=document.querySelector('#refresh-bill');
-const money=value=>Number(value).toLocaleString('en-US',{style:'currency',currency:'USD'});
-const labels={base_charge:'Agreed installation price',additional_material:'Additional material',subfloor_repair:'Subfloor repair',additional_labor:'Additional labor',upgrade:'Upgrade',discount:'Discount',credit:'Credit',other_charge:'Other charge'};
-document.querySelector('#demo-note').textContent='Signed in as ' + signedIn.name;
-document.querySelector('#viewer-name').textContent=signedIn.name;
-document.querySelector('#viewer-avatar').textContent=anna?'A':'C';
+    const params = new URLSearchParams(location.search);
+    const billId = params.get('id');
+    const anna = true;
+    const apiPrefix = anna ? '/api/anna/bills' : '/api/bills';
+    const status = document.querySelector('#status');
+    const content = document.querySelector('#content');
+    const versions = document.querySelector('#version-select');
+    const refresh = document.querySelector('#refresh-bill');
+    const money = value => Number(value).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+    const labels = {
+      base_charge: 'Agreed installation price',
+      additional_material: 'Additional material',
+      subfloor_repair: 'Subfloor repair',
+      additional_labor: 'Additional labor',
+      upgrade: 'Upgrade',
+      discount: 'Discount',
+      credit: 'Credit',
+      other_charge: 'Other charge'
+    };
+    document.querySelector('#demo-note').textContent = 'Signed in as ' + signedIn.name;
+    document.querySelector('#viewer-name').textContent = signedIn.name;
+    document.querySelector('#viewer-avatar').textContent = anna ? 'A' : 'C';
 
-// Open a section when its card is clicked.
-for(const button of document.querySelectorAll('[data-dialog]')) {
-  button.addEventListener('click',()=>{
-    document.getElementById(button.dataset.dialog).showModal();
-    document.body.classList.add('modal-open');
-  });
-}
-// Close with the X button, Escape, or a click outside the window.
-for(const dialog of document.querySelectorAll('dialog')) {
-  dialog.querySelector('.close-dialog').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{
-    if(!document.querySelector('dialog[open]')) document.body.classList.remove('modal-open');
-  });
-  dialog.addEventListener('click',event=>{
-    const bounds=dialog.getBoundingClientRect();
-    if(event.target===dialog && (event.clientX<bounds.left || event.clientX>bounds.right ||
-      event.clientY<bounds.top || event.clientY>bounds.bottom)) dialog.close();
-  });
-}
-function cell(row,value,tag='td'){const c=document.createElement(tag);c.textContent=value??'—';if(tag==='th')c.scope='row';row.appendChild(c);return c;}
-async function loadBill(version=''){
-  if(sendingResponse || sendingRevision || sendingPayment)return;
-  paymentVersionId=null;paymentForm.hidden=true;
-  revisionVersionId=null;revisionForm.hidden=true;
-  responseVersionId=null;responseForm.hidden=true;
-  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
-  status.dataset.tone='';
-  content.hidden=true;refresh.disabled=true;versions.disabled=true;
-  for(const id of ['summary','items','events'])document.querySelector('#'+id).replaceChildren();
-  if(!/^[1-9]\d{0,9}$/.test(billId||'')||Number(billId)>4294967295){status.textContent='Enter a valid bill ID in the URL.';refresh.disabled=false;return;}
-  status.textContent='Loading bill...';
-  try{
-    const query=version?`?version=${encodeURIComponent(version)}`:'';
-    const response=await fetch(`${apiPrefix}/${encodeURIComponent(billId)}${query}`,{cache:'no-store'});
-    let data;
-    try{data=await response.json();}catch{throw new Error('Unexpected response. Check that the updated app.js is running.');}
-    if(!response.ok)throw new Error(data.error||'Could not load the bill.');
-    const b=data.bill,v=data.version;
-    document.querySelector('#bill-state').textContent={unpaid:'Unpaid',disputed:'Disputed',paid:'Paid'}[b.status]||b.status;
-    document.querySelector('#bill-state').dataset.state=b.status;
-    document.querySelector('#bill-heading').textContent=`Bill #${b.bill_id}`;
-    document.querySelector('#bill-address').textContent=b.service_address;
-    document.querySelector('#overview-total').textContent=money(v.total_amount);
-    document.querySelector('#details-preview').textContent=`Order #${b.order_id}`;
-    document.querySelector('#items-preview').textContent=`${data.items.length} line ${data.items.length===1?'item':'items'}`;
-    document.querySelector('#history-preview').textContent=`${data.events.length} history ${data.events.length===1?'entry':'entries'}`;
-    for(const [label,value] of [['Bill ID',b.bill_id],['Order ID',b.order_id],['Request ID',b.request_id],['Accepted Quote ID',b.accepted_quote_id],['Issued at',b.issued_at],['Service address',b.service_address],['Installation completed at',b.completed_date],['Order agreed price',money(b.agreed_price)]]){
-      const row=document.createElement('tr');cell(row,label,'th');cell(row,value);document.querySelector('#summary').appendChild(row);
+    // Open a section when its card is clicked.
+    for (const button of document.querySelectorAll('[data-dialog]')) {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.dialog).showModal();
+        document.body.classList.add('modal-open');
+      });
     }
-    const link=document.querySelector('#order-link');
-    link.href=`/${anna?'anna-order':'order-details'}.html?id=${encodeURIComponent(b.order_id)}`;
-    link.textContent=`View Order ${b.order_id}`;
-    versions.replaceChildren();
-    for(const item of data.versions)versions.add(new Option(`Version ${item.version_number} — ${money(item.total_amount)}`,String(item.version_number)));
-    versions.value=String(v.version_number);
-    const latest=Number(v.version_number)===Number(data.versions[0].version_number);
-    configureResponse(data,latest);
-    configureRevision(data,latest);
-    configurePayment(data,latest);
-    document.querySelector('#version-status').textContent=`${latest?'Current':'Historical'} version ${v.version_number}, created ${v.created_at}.`;
-    document.querySelector('#items-version').textContent=`${latest?'Current':'Historical'} version ${v.version_number}`;
-    for(const item of data.items){const row=document.createElement('tr');cell(row,labels[item.item_type]||item.item_type);cell(row,item.description);cell(row,money(item.line_amount)).className='number';document.querySelector('#items').appendChild(row);}
-    document.querySelector('#items-status').textContent=data.items.length?'':'No line items recorded for this version.';
-    document.querySelector('#total').textContent=money(v.total_amount);
-    const payment=data.payment;
-    document.querySelector('#payment-preview').textContent=payment?`${money(payment.amount_paid)} recorded`:'No payment recorded';
-    document.querySelector('#payment-amount').textContent=payment?money(payment.amount_paid):'—';
-    document.querySelector('#payment-status').textContent=payment
-      ? `Payment ${payment.payment_id}: ${money(payment.amount_paid)}, recorded ${payment.paid_at}, for version ${payment.version_number}.`
-      : 'No payment has been recorded for this bill.';
-    for(const event of data.events){const row=document.createElement('tr');for(const value of [event.created_at,event.version_number,event.actor_role==='anna'?'Anna':'Client',event.event_type,event.message])cell(row,value);document.querySelector('#events').appendChild(row);}
-    document.querySelector('#history-status').textContent=data.events.length?'':'No disputes, replies or revisions recorded.';
-    content.hidden=false;status.textContent='';
-  }catch(error){status.textContent=error.message;status.dataset.tone='error';}
-  finally{refresh.disabled=false;versions.disabled=false;}
-}
+    // Close with the X button, Escape, or a click outside the window.
+    for (const dialog of document.querySelectorAll('dialog')) {
+      dialog.querySelector('.close-dialog').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('close', () => {
+        if (!document.querySelector('dialog[open]'))
+          document.body.classList.remove('modal-open');
+      });
+      dialog.addEventListener('click', event => {
+        const bounds = dialog.getBoundingClientRect();
+        if (
+          event.target === dialog &&
+          (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top ||
+           event.clientY > bounds.bottom))
+          dialog.close();
+      });
+    }
+    function cell(row, value, tag = 'td') {
+      const c = document.createElement(tag);
+      c.textContent = value ?? '—';
+      if (tag === 'th')
+        c.scope = 'row';
+      row.appendChild(c);
+      return c;
+    }
+    // Load the current or selected historical version and refresh the version-specific controls.
+    async function loadBill(version = '') {
+      if (sendingResponse || sendingRevision || sendingPayment)
+        return;
+      paymentVersionId = null;
+      paymentForm.hidden = true;
+      revisionVersionId = null;
+      revisionForm.hidden = true;
+      responseVersionId = null;
+      responseForm.hidden = true;
+      for (const dialog of document.querySelectorAll('dialog[open]'))
+        dialog.close();
+      status.dataset.tone = '';
+      content.hidden = true;
+      refresh.disabled = true;
+      versions.disabled = true;
+      for (const id of ['summary', 'items', 'events'])
+        document.querySelector('#' + id).replaceChildren();
+      if (!/^[1-9]\d{0,9}$/.test(billId || '') || Number(billId) > 4294967295) {
+        status.textContent = 'Enter a valid bill ID in the URL.';
+        refresh.disabled = false;
+        return;
+      }
+      status.textContent = 'Loading bill...';
+      try {
+        const query = version ? `?version=${encodeURIComponent(version)}` : '';
+        const response = await fetch(`${apiPrefix}/${encodeURIComponent(billId)}${query}`, {cache: 'no-store'});
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error('Unexpected response. Check that the updated app.js is running.');
+        }
+        if (!response.ok)
+          throw new Error(data.error || 'Could not load the bill.');
+        const b = data.bill, v = data.version;
+        document.querySelector('#bill-state')
+          .textContent = {unpaid: 'Unpaid', disputed: 'Disputed', paid: 'Paid'}[b.status] || b.status;
+        document.querySelector('#bill-state').dataset.state = b.status;
+        document.querySelector('#bill-heading').textContent = `Bill #${b.bill_id}`;
+        document.querySelector('#bill-address').textContent = b.service_address;
+        document.querySelector('#overview-total').textContent = money(v.total_amount);
+        document.querySelector('#details-preview').textContent = `Order #${b.order_id}`;
+        document.querySelector('#items-preview').textContent =
+          `${data.items.length} line ${data.items.length === 1 ? 'item' : 'items'}`;
+        document.querySelector('#history-preview').textContent =
+          `${data.events.length} history ${data.events.length === 1 ? 'entry' : 'entries'}`;
+        for (const [label, value] of [
+               ['Bill ID', b.bill_id], ['Order ID', b.order_id], ['Request ID', b.request_id],
+               ['Accepted Quote ID', b.accepted_quote_id], ['Issued at', b.issued_at],
+               ['Service address', b.service_address], ['Installation completed at', b.completed_date],
+               ['Order agreed price', money(b.agreed_price)]]) {
+          const row = document.createElement('tr');
+          cell(row, label, 'th');
+          cell(row, value);
+          document.querySelector('#summary').appendChild(row);
+        }
+        const link = document.querySelector('#order-link');
+        link.href = `/${anna ? 'anna-order' : 'order-details'}.html?id=${encodeURIComponent(b.order_id)}`;
+        link.textContent = `View Order ${b.order_id}`;
+        versions.replaceChildren();
+        for (const item of data.versions)
+          versions.add(new Option(
+            `Version ${item.version_number} — ${money(item.total_amount)}`, String(item.version_number)));
+        versions.value = String(v.version_number);
+        const latest = Number(v.version_number) === Number(data.versions[0].version_number);
+        configureResponse(data, latest);
+        configureRevision(data, latest);
+        configurePayment(data, latest);
+        document.querySelector('#version-status').textContent =
+          `${latest ? 'Current' : 'Historical'} version ${v.version_number}, created ${v.created_at}.`;
+        document.querySelector('#items-version').textContent =
+          `${latest ? 'Current' : 'Historical'} version ${v.version_number}`;
+        for (const item of data.items) {
+          const row = document.createElement('tr');
+          cell(row, labels[item.item_type] || item.item_type);
+          cell(row, item.description);
+          cell(row, money(item.line_amount)).className = 'number';
+          document.querySelector('#items').appendChild(row);
+        }
+        document.querySelector('#items-status').textContent =
+          data.items.length ? '' : 'No line items recorded for this version.';
+        document.querySelector('#total').textContent = money(v.total_amount);
+        const payment = data.payment;
+        document.querySelector('#payment-preview').textContent =
+          payment ? `${money(payment.amount_paid)} recorded` : 'No payment recorded';
+        document.querySelector('#payment-amount').textContent = payment ? money(payment.amount_paid) : '—';
+        document.querySelector('#payment-status').textContent = payment ?
+          `Payment ${payment.payment_id}: ${money(payment.amount_paid)}, recorded ${
+            payment.paid_at}, for version ${payment.version_number}.` :
+          'No payment has been recorded for this bill.';
+        for (const event of data.events) {
+          const row = document.createElement('tr');
+          for (const value of
+                 [event.created_at, event.version_number, event.actor_role === 'anna' ? 'Anna' : 'Client',
+                  event.event_type, event.message])
+            cell(row, value);
+          document.querySelector('#events').appendChild(row);
+        }
+        document.querySelector('#history-status').textContent =
+          data.events.length ? '' : 'No disputes, replies or revisions recorded.';
+        content.hidden = false;
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+        status.dataset.tone = 'error';
+      } finally {
+        refresh.disabled = false;
+        versions.disabled = false;
+      }
+    }
 
-const responseForm=document.querySelector('#response-form');
-const responseMessage=document.querySelector('#response-message');
-const responseStatus=document.querySelector('#response-status');
-const sendResponse=document.querySelector('#send-response');
-let responseVersionId=null;
-let sendingResponse=false;
-document.querySelector('#response-title').textContent=anna?'Reply to the client':'Question or dispute about this bill?';
-sendResponse.textContent=anna?'Send Reply':'Submit Dispute';
-function configureResponse(data,latest){
-  responseVersionId=null;
-  const allowed=latest && data.bill.status!=='paid' && (!anna || data.bill.status==='disputed');
-  responseForm.hidden=!allowed;
-  if(allowed)responseVersionId=String(data.version.bill_version_id);
-  document.querySelector('#response-help').textContent=!latest
-    ? 'You are viewing a historical version. Select the current version to send a message.'
-    : data.bill.status==='paid' ? 'This bill is paid. The discussion is closed.'
-    : anna && data.bill.status!=='disputed' ? 'No open dispute. Client messages will appear in Bill History.'
-    : anna ? 'Reply to the current dispute. A reply keeps the bill disputed and does not change its amount.'
-    : 'Describe the charge you would like Anna to review. Sending marks the bill as disputed; the amount stays unchanged.';
-}
-responseForm.addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(sendingResponse || sendingRevision || sendingPayment || !responseVersionId)return;
-  const message=responseMessage.value.trim();
-  if(!message || message.length>4000){responseStatus.textContent='Enter a message of 1–4000 characters.';responseStatus.dataset.tone='error';return;}
-  sendingResponse=true;sendResponse.disabled=true;refresh.disabled=true;versions.disabled=true;
-  responseStatus.dataset.tone='';responseStatus.textContent='Sending...';
-  try{
-    const result=await fetch(`${apiPrefix}/${encodeURIComponent(billId)}/${anna?'replies':'disputes'}`,{
-      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':anna?'anna-order-page':'quote-page'},
-      body:new URLSearchParams({bill_version_id:responseVersionId,message}).toString()
+    // Dispute responses are sent against the version currently displayed.
+    const responseForm = document.querySelector('#response-form');
+    const responseMessage = document.querySelector('#response-message');
+    const responseStatus = document.querySelector('#response-status');
+    const sendResponse = document.querySelector('#send-response');
+    let responseVersionId = null;
+    let sendingResponse = false;
+    document.querySelector('#response-title').textContent =
+      anna ? 'Reply to the client' : 'Question or dispute about this bill?';
+    sendResponse.textContent = anna ? 'Send Reply' : 'Submit Dispute';
+    function configureResponse(data, latest) {
+      responseVersionId = null;
+      const allowed = latest && data.bill.status !== 'paid' && (!anna || data.bill.status === 'disputed');
+      responseForm.hidden = !allowed;
+      if (allowed)
+        responseVersionId = String(data.version.bill_version_id);
+      document.querySelector('#response-help').textContent = !latest ?
+        'You are viewing a historical version. Select the current version to send a message.' :
+        data.bill.status === 'paid' ?
+        'This bill is paid. The discussion is closed.' :
+        anna && data.bill.status !== 'disputed' ?
+        'No open dispute. Client messages will appear in Bill History.' :
+        anna ?
+        'Reply to the current dispute. A reply keeps the bill disputed and does not change its amount.' :
+        'Describe the charge you would like Anna to review. Sending marks the bill as disputed; the amount stays unchanged.';
+    }
+    responseForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (sendingResponse || sendingRevision || sendingPayment || !responseVersionId)
+        return;
+      const message = responseMessage.value.trim();
+      if (!message || message.length > 4000) {
+        responseStatus.textContent = 'Enter a message of 1–4000 characters.';
+        responseStatus.dataset.tone = 'error';
+        return;
+      }
+      sendingResponse = true;
+      sendResponse.disabled = true;
+      refresh.disabled = true;
+      versions.disabled = true;
+      responseStatus.dataset.tone = '';
+      responseStatus.textContent = 'Sending...';
+      try {
+        const result =
+          await fetch(`${apiPrefix}/${encodeURIComponent(billId)}/${anna ? 'replies' : 'disputes'}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+              'X-Requested-With': anna ? 'anna-order-page' : 'quote-page'
+            },
+            body: new URLSearchParams({bill_version_id: responseVersionId, message}).toString()
+          });
+        let data;
+        try {
+          data = await result.json();
+        } catch {
+          throw new Error('Unexpected response. Refresh Bill and check Bill History before retrying.');
+        }
+        if (!result.ok)
+          throw new Error(data.error || 'Could not send the message.');
+        responseMessage.value = '';
+        sendingResponse = false;
+        await loadBill();
+        responseStatus.textContent = data.message;
+        if (!content.hidden) {
+          document.getElementById('history-dialog').showModal();
+          document.body.classList.add('modal-open');
+        } else
+          status.textContent = `${data.message} Refresh Bill to load the updated history.`;
+      } catch (error) {
+        responseStatus.textContent = error.message;
+        responseStatus.dataset.tone = 'error';
+      } finally {
+        sendingResponse = false;
+        sendResponse.disabled = false;
+        refresh.disabled = false;
+        versions.disabled = false;
+      }
     });
-    let data;
-    try{data=await result.json();}catch{throw new Error('Unexpected response. Refresh Bill and check Bill History before retrying.');}
-    if(!result.ok)throw new Error(data.error||'Could not send the message.');
-    responseMessage.value='';sendingResponse=false;
-    await loadBill();
-    responseStatus.textContent=data.message;
-    if(!content.hidden){document.getElementById('history-dialog').showModal();document.body.classList.add('modal-open');}
-    else status.textContent=`${data.message} Refresh Bill to load the updated history.`;
-  }catch(error){responseStatus.textContent=error.message;responseStatus.dataset.tone='error';}
-  finally{sendingResponse=false;sendResponse.disabled=false;refresh.disabled=false;versions.disabled=false;}
-});
 
-const revisionSection=document.querySelector('#revision-section');
-const revisionForm=document.querySelector('#revision-form');
-const revisionStatus=document.querySelector('#revision-status');
-const revisionConfirm=document.querySelector('#revision-confirm');
-const revisionButton=document.querySelector('#create-revision');
-const adjustmentType=document.querySelector('#adjustment-type');
-const adjustmentAmount=document.querySelector('#adjustment-amount');
-const adjustmentDescription=document.querySelector('#adjustment-description');
-const revisionReason=document.querySelector('#revision-reason');
-let revisionVersionId=null;
-let revisionTotal='0.00';
-let sendingRevision=false;
-function previewRevision(){
-  const amount=adjustmentAmount.value;
-  const preview=document.querySelector('#revision-preview');
-  if(!/^\d{1,10}(\.\d{1,2})?$/.test(amount) || Number(amount)<=0){preview.textContent='Enter an amount to preview the revised total.';return;}
-  const cents=s=>{const [w,f='']=String(s).split('.');return BigInt(w)*100n+BigInt(f.padEnd(2,'0'));};
-  const delta=cents(amount)*(['credit','discount'].includes(adjustmentType.value)?-1n:1n);
-  const total=cents(revisionTotal)+delta;
-  if(total<0n || total>999999999999n){preview.textContent='The revised total is outside the allowed range.';return;}
-  preview.textContent=`Current bill: ${money(revisionTotal)} · Adjustment: ${delta<0n?'−':'+'}${money(amount)} · New total: ${money(Number(total)/100)}`;
-}
-function configureRevision(data,latest){
-  revisionSection.hidden=!anna;revisionVersionId=null;revisionConfirm.checked=false;
-  const allowed=anna && latest && data.bill.status!=='paid' && !data.payment;
-  revisionForm.hidden=!allowed;
-  if(allowed){revisionVersionId=String(data.version.bill_version_id);revisionTotal=String(data.version.total_amount);previewRevision();}
-  document.querySelector('#revision-help').textContent=!latest
-    ? 'Select the current version before creating a revision.'
-    : data.bill.status==='paid' || data.payment ? 'This bill has been paid and cannot be revised.'
-    : 'All current line items are carried forward, with one new adjustment. Issuing the revised bill sets it to Unpaid. Earlier versions and disputes remain available; the client can review or dispute the new version.';
-}
-for(const input of [adjustmentType,adjustmentAmount,adjustmentDescription,revisionReason]){
-  input.addEventListener('input',()=>{revisionConfirm.checked=false;previewRevision();});
-}
-revisionForm.addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(!anna || sendingRevision || sendingResponse || sendingPayment || !revisionVersionId)return;
-  if(!revisionConfirm.checked || !revisionForm.reportValidity())return;
-  sendingRevision=true;revisionButton.disabled=true;sendResponse.disabled=true;refresh.disabled=true;versions.disabled=true;
-  revisionStatus.textContent='Creating the new version...';revisionStatus.dataset.tone='';
-  try{
-    const response=await fetch(`/api/anna/bills/${encodeURIComponent(billId)}/revisions`,{
-      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'anna-order-page'},
-      body:new URLSearchParams({bill_version_id:revisionVersionId,item_type:adjustmentType.value,amount:adjustmentAmount.value,
-        description:adjustmentDescription.value.trim(),reason:revisionReason.value.trim(),confirmed:'true'}).toString()
+    // Preview an adjustment and submit it as a new bill version.
+    const revisionSection = document.querySelector('#revision-section');
+    const revisionForm = document.querySelector('#revision-form');
+    const revisionStatus = document.querySelector('#revision-status');
+    const revisionConfirm = document.querySelector('#revision-confirm');
+    const revisionButton = document.querySelector('#create-revision');
+    const adjustmentType = document.querySelector('#adjustment-type');
+    const adjustmentAmount = document.querySelector('#adjustment-amount');
+    const adjustmentDescription = document.querySelector('#adjustment-description');
+    const revisionReason = document.querySelector('#revision-reason');
+    let revisionVersionId = null;
+    let revisionTotal = '0.00';
+    let sendingRevision = false;
+    function previewRevision() {
+      const amount = adjustmentAmount.value;
+      const preview = document.querySelector('#revision-preview');
+      if (!/^\d{1,10}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+        preview.textContent = 'Enter an amount to preview the revised total.';
+        return;
+      }
+      const cents = s => {
+        const [w, f = ''] = String(s).split('.');
+        return BigInt(w) * 100n + BigInt(f.padEnd(2, '0'));
+      };
+      const delta = cents(amount) * (['credit', 'discount'].includes(adjustmentType.value) ? -1n : 1n);
+      const total = cents(revisionTotal) + delta;
+      if (total < 0n || total > 999999999999n) {
+        preview.textContent = 'The revised total is outside the allowed range.';
+        return;
+      }
+      preview.textContent = `Current bill: ${money(revisionTotal)} · Adjustment: ${delta < 0n ? '−' : '+'}${
+        money(amount)} · New total: ${money(Number(total) / 100)}`;
+    }
+    function configureRevision(data, latest) {
+      revisionSection.hidden = !anna;
+      revisionVersionId = null;
+      revisionConfirm.checked = false;
+      const allowed = anna && latest && data.bill.status !== 'paid' && !data.payment;
+      revisionForm.hidden = !allowed;
+      if (allowed) {
+        revisionVersionId = String(data.version.bill_version_id);
+        revisionTotal = String(data.version.total_amount);
+        previewRevision();
+      }
+      document.querySelector('#revision-help').textContent = !latest ?
+        'Select the current version before creating a revision.' :
+        data.bill.status === 'paid' || data.payment ?
+        'This bill has been paid and cannot be revised.' :
+        'All current line items are carried forward, with one new adjustment. Issuing the revised bill sets it to Unpaid. Earlier versions and disputes remain available; the client can review or dispute the new version.';
+    }
+    for (const input of [adjustmentType, adjustmentAmount, adjustmentDescription, revisionReason]) {
+      input.addEventListener('input', () => {
+        revisionConfirm.checked = false;
+        previewRevision();
+      });
+    }
+    revisionForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!anna || sendingRevision || sendingResponse || sendingPayment || !revisionVersionId)
+        return;
+      if (!revisionConfirm.checked || !revisionForm.reportValidity())
+        return;
+      sendingRevision = true;
+      revisionButton.disabled = true;
+      sendResponse.disabled = true;
+      refresh.disabled = true;
+      versions.disabled = true;
+      revisionStatus.textContent = 'Creating the new version...';
+      revisionStatus.dataset.tone = '';
+      try {
+        const response = await fetch(`/api/anna/bills/${encodeURIComponent(billId)}/revisions`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'anna-order-page'},
+          body: new URLSearchParams({
+                  bill_version_id: revisionVersionId,
+                  item_type: adjustmentType.value,
+                  amount: adjustmentAmount.value,
+                  description: adjustmentDescription.value.trim(),
+                  reason: revisionReason.value.trim(),
+                  confirmed: 'true'
+                }).toString()
+        });
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error('Unexpected response. Refresh Bill and check the version list before retrying.');
+        }
+        if (!response.ok)
+          throw new Error(data.error || 'Could not create the revised bill.');
+        adjustmentAmount.value = '';
+        adjustmentDescription.value = '';
+        revisionReason.value = '';
+        revisionConfirm.checked = false;
+        sendingRevision = false;
+        responseStatus.textContent = '';
+        await loadBill();
+        revisionStatus.textContent = data.message;
+        if (!content.hidden) {
+          document.getElementById('items-dialog').showModal();
+          document.body.classList.add('modal-open');
+        } else
+          status.textContent = `${data.message} Refresh Bill to load the new version.`;
+      } catch (error) {
+        revisionStatus.textContent = error.message;
+        revisionStatus.dataset.tone = 'error';
+      } finally {
+        sendingRevision = false;
+        revisionButton.disabled = false;
+        sendResponse.disabled = false;
+        refresh.disabled = false;
+        versions.disabled = false;
+      }
     });
-    let data;
-    try{data=await response.json();}catch{throw new Error('Unexpected response. Refresh Bill and check the version list before retrying.');}
-    if(!response.ok)throw new Error(data.error||'Could not create the revised bill.');
-    adjustmentAmount.value='';adjustmentDescription.value='';revisionReason.value='';revisionConfirm.checked=false;
-    sendingRevision=false;responseStatus.textContent='';await loadBill();
-    revisionStatus.textContent=data.message;
-    if(!content.hidden){document.getElementById('items-dialog').showModal();document.body.classList.add('modal-open');}
-    else status.textContent=`${data.message} Refresh Bill to load the new version.`;
-  }catch(error){revisionStatus.textContent=error.message;revisionStatus.dataset.tone='error';}
-  finally{sendingRevision=false;revisionButton.disabled=false;sendResponse.disabled=false;refresh.disabled=false;versions.disabled=false;}
-});
 
-const paymentSection=document.querySelector('#record-payment-section');
-const paymentForm=document.querySelector('#record-payment-form');
-const paymentFeedback=document.querySelector('#record-payment-status');
-const paymentButton=document.querySelector('#record-payment-button');
-const paymentConfirm=document.querySelector('#payment-confirm');
-const receivedAmount=document.querySelector('#received-amount');
-const paymentResolution=document.querySelector('#payment-resolution');
-let paymentVersionId=null;
-let paymentTotal='0.00';
-let sendingPayment=false;
-function configurePayment(data,latest){
-  paymentSection.hidden=!anna;paymentVersionId=null;paymentConfirm.checked=false;
-  const allowed=anna && latest && ['unpaid','disputed'].includes(data.bill.status) && !data.payment;
-  paymentForm.hidden=!allowed;
-  const disputed=data.bill.status==='disputed';
-  document.querySelector('#payment-resolution-row').hidden=!disputed;
-  paymentResolution.required=allowed && disputed;
-  if(allowed){paymentVersionId=String(data.version.bill_version_id);paymentTotal=String(data.version.total_amount);}
-  document.querySelector('#record-payment-help').textContent=data.payment
-    ? 'Settlement has already been recorded. The payment record above identifies the settled version.'
-    : data.bill.status==='paid' ? 'This bill is marked paid but no payment record was returned. Check the existing data.'
-    : !latest ? 'Select the current bill version to record payment.'
-    : 'Record funds already received outside this website. This does not charge a card or transfer money. One full settlement is allowed per bill; its time is recorded when you submit.';
-  document.querySelector('#payment-due').textContent=`Version ${data.version.version_number} · Total to settle: ${money(data.version.total_amount)}`;
-  const zero=Number(data.version.total_amount)===0;
-  paymentButton.textContent=zero?'Settle Zero Balance':'Record Full Payment';
-  document.querySelector('#payment-confirm-label').textContent=zero
-    ? 'I confirm the client accepted this zero-balance bill. No funds are due or received.'
-    : 'I confirm the client accepted this bill version and the full amount has been received.';
-}
-for(const input of [receivedAmount,paymentResolution])input.addEventListener('input',()=>{paymentConfirm.checked=false;});
-paymentForm.addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(!anna || sendingPayment || sendingRevision || sendingResponse || !paymentVersionId)return;
-  if(!paymentConfirm.checked || !paymentForm.reportValidity())return;
-  const amount=receivedAmount.value;
-  const cents=s=>{const [w,f='']=String(s).split('.');return BigInt(w)*100n+BigInt(f.padEnd(2,'0'));};
-  if(!/^\d{1,10}(\.\d{1,2})?$/.test(amount) || cents(amount)!==cents(paymentTotal)){
-    paymentFeedback.textContent=`Enter the full current total of ${money(paymentTotal)}. Partial payments and overpayments are not supported.`;
-    paymentFeedback.dataset.tone='error';return;
-  }
-  sendingPayment=true;paymentButton.disabled=true;revisionButton.disabled=true;sendResponse.disabled=true;refresh.disabled=true;versions.disabled=true;
-  paymentFeedback.textContent='Recording settlement...';paymentFeedback.dataset.tone='';
-  try{
-    const response=await fetch(`/api/anna/bills/${encodeURIComponent(billId)}/payments`,{
-      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'anna-order-page'},
-      body:new URLSearchParams({bill_version_id:paymentVersionId,amount,confirmed:'true',resolution:paymentResolution.value.trim()}).toString()
+    // Record a settlement already received for the current bill version.
+    const paymentSection = document.querySelector('#record-payment-section');
+    const paymentForm = document.querySelector('#record-payment-form');
+    const paymentFeedback = document.querySelector('#record-payment-status');
+    const paymentButton = document.querySelector('#record-payment-button');
+    const paymentConfirm = document.querySelector('#payment-confirm');
+    const receivedAmount = document.querySelector('#received-amount');
+    const paymentResolution = document.querySelector('#payment-resolution');
+    let paymentVersionId = null;
+    let paymentTotal = '0.00';
+    let sendingPayment = false;
+    function configurePayment(data, latest) {
+      paymentSection.hidden = !anna;
+      paymentVersionId = null;
+      paymentConfirm.checked = false;
+      const allowed = anna && latest && ['unpaid', 'disputed'].includes(data.bill.status) && !data.payment;
+      paymentForm.hidden = !allowed;
+      const disputed = data.bill.status === 'disputed';
+      document.querySelector('#payment-resolution-row').hidden = !disputed;
+      paymentResolution.required = allowed && disputed;
+      if (allowed) {
+        paymentVersionId = String(data.version.bill_version_id);
+        paymentTotal = String(data.version.total_amount);
+      }
+      document.querySelector('#record-payment-help').textContent = data.payment ?
+        'Settlement has already been recorded. The payment record above identifies the settled version.' :
+        data.bill.status === 'paid' ?
+        'This bill is marked paid but no payment record was returned. Check the existing data.' :
+        !latest ?
+        'Select the current bill version to record payment.' :
+        'Record funds already received outside this website. This does not charge a card or transfer money. One full settlement is allowed per bill; its time is recorded when you submit.';
+      document.querySelector('#payment-due').textContent =
+        `Version ${data.version.version_number} · Total to settle: ${money(data.version.total_amount)}`;
+      const zero = Number(data.version.total_amount) === 0;
+      paymentButton.textContent = zero ? 'Settle Zero Balance' : 'Record Full Payment';
+      document.querySelector('#payment-confirm-label').textContent = zero ?
+        'I confirm the client accepted this zero-balance bill. No funds are due or received.' :
+        'I confirm the client accepted this bill version and the full amount has been received.';
+    }
+    for (const input of [receivedAmount, paymentResolution])
+      input.addEventListener('input', () => {
+        paymentConfirm.checked = false;
+      });
+    paymentForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!anna || sendingPayment || sendingRevision || sendingResponse || !paymentVersionId)
+        return;
+      if (!paymentConfirm.checked || !paymentForm.reportValidity())
+        return;
+      const amount = receivedAmount.value;
+      const cents = s => {
+        const [w, f = ''] = String(s).split('.');
+        return BigInt(w) * 100n + BigInt(f.padEnd(2, '0'));
+      };
+      if (!/^\d{1,10}(\.\d{1,2})?$/.test(amount) || cents(amount) !== cents(paymentTotal)) {
+        paymentFeedback.textContent = `Enter the full current total of ${
+          money(paymentTotal)}. Partial payments and overpayments are not supported.`;
+        paymentFeedback.dataset.tone = 'error';
+        return;
+      }
+      sendingPayment = true;
+      paymentButton.disabled = true;
+      revisionButton.disabled = true;
+      sendResponse.disabled = true;
+      refresh.disabled = true;
+      versions.disabled = true;
+      paymentFeedback.textContent = 'Recording settlement...';
+      paymentFeedback.dataset.tone = '';
+      try {
+        const response = await fetch(`/api/anna/bills/${encodeURIComponent(billId)}/payments`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'anna-order-page'},
+          body: new URLSearchParams({
+                  bill_version_id: paymentVersionId,
+                  amount,
+                  confirmed: 'true',
+                  resolution: paymentResolution.value.trim()
+                }).toString()
+        });
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error('Unexpected response. Refresh Bill and check Payment Record before retrying.');
+        }
+        if (!response.ok)
+          throw new Error(data.error || 'Could not record settlement.');
+        receivedAmount.value = '';
+        paymentResolution.value = '';
+        paymentConfirm.checked = false;
+        sendingPayment = false;
+        responseStatus.textContent = '';
+        revisionStatus.textContent = '';
+        await loadBill();
+        paymentFeedback.textContent = data.message;
+        if (!content.hidden) {
+          document.getElementById('payment-dialog').showModal();
+          document.body.classList.add('modal-open');
+        } else
+          status.textContent = `${data.message} Refresh Bill to load the payment record.`;
+      } catch (error) {
+        paymentFeedback.textContent = error.message;
+        paymentFeedback.dataset.tone = 'error';
+      } finally {
+        sendingPayment = false;
+        paymentButton.disabled = false;
+        revisionButton.disabled = false;
+        sendResponse.disabled = false;
+        refresh.disabled = false;
+        versions.disabled = false;
+      }
     });
-    let data;
-    try{data=await response.json();}catch{throw new Error('Unexpected response. Refresh Bill and check Payment Record before retrying.');}
-    if(!response.ok)throw new Error(data.error||'Could not record settlement.');
-    receivedAmount.value='';paymentResolution.value='';paymentConfirm.checked=false;sendingPayment=false;
-    responseStatus.textContent='';revisionStatus.textContent='';await loadBill();
-    paymentFeedback.textContent=data.message;
-    if(!content.hidden){document.getElementById('payment-dialog').showModal();document.body.classList.add('modal-open');}
-    else status.textContent=`${data.message} Refresh Bill to load the payment record.`;
-  }catch(error){paymentFeedback.textContent=error.message;paymentFeedback.dataset.tone='error';}
-  finally{sendingPayment=false;paymentButton.disabled=false;revisionButton.disabled=false;sendResponse.disabled=false;refresh.disabled=false;versions.disabled=false;}
-});
 
-versions.addEventListener('change',()=>{responseStatus.textContent='';revisionStatus.textContent='';paymentFeedback.textContent='';loadBill(versions.value);});
-refresh.addEventListener('click',()=>{responseStatus.textContent='';revisionStatus.textContent='';paymentFeedback.textContent='';loadBill();});
-loadBill(params.get('version')||'');
-})().catch(error => console.error(error));
+    versions.addEventListener('change', () => {
+      responseStatus.textContent = '';
+      revisionStatus.textContent = '';
+      paymentFeedback.textContent = '';
+      loadBill(versions.value);
+    });
+    refresh.addEventListener('click', () => {
+      responseStatus.textContent = '';
+      revisionStatus.textContent = '';
+      paymentFeedback.textContent = '';
+      loadBill();
+    });
+    loadBill(params.get('version') || '');
+  })()
+    .catch(error => console.error(error));
 </script>
 </body>
 </html>

@@ -1,17 +1,206 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · Flooring</title><link rel="stylesheet" href="/account.css"><script src="/auth.js"></script></head>
-<body class="account-page"><main><h1 id="heading">Your dashboard</h1><p id="intro"></p><p id="status" role="status">Loading...</p><div class="tabs"><a id="new-request" class="action" href="/project-request.html" hidden>New Project Request</a><button id="refresh" type="button">Refresh</button></div>
-<div id="sections"></div></main>
-<script>
-(async()=>{const user=await Auth.require();if(!user)return;const staff=user.role==='anna';document.querySelector('#heading').textContent=staff?'Anna’s workspace':'Your projects';document.querySelector('#intro').textContent=staff?'Manage customers, requests, quotes, installations and billing.':'Track your requests, review quotes and follow your installation.';document.querySelector('#new-request').hidden=staff;
-const status=document.querySelector('#status'),sections=document.querySelector('#sections'),refresh=document.querySelector('#refresh');const money=v=>v==null?'—':Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'});
-function link(file,id,label){const a=document.createElement('a');a.href=`/${file}.html?id=${encodeURIComponent(id)}`;a.textContent=label;return a;}
-function table(title,headers,rows){const card=document.createElement('details');card.className='account-card';card.open=true;const summary=document.createElement('summary');summary.textContent=`${title} (${rows.length})`;card.append(summary);if(!rows.length){const p=document.createElement('p');p.textContent='No records yet.';card.append(p);}else{const wrap=document.createElement('div');wrap.className='scroll';const t=document.createElement('table'),head=document.createElement('thead'),tr=document.createElement('tr'),body=document.createElement('tbody');for(const h of headers){const th=document.createElement('th');th.scope='col';th.textContent=h;tr.append(th);}head.append(tr);for(const values of rows){const row=document.createElement('tr');for(const value of values){const cell=document.createElement('td');if(value instanceof Node)cell.append(value);else cell.textContent=value??'—';row.append(cell);}body.append(row);}t.append(head,body);wrap.append(t);card.append(wrap);}sections.append(card);}
-async function load(){refresh.disabled=true;status.textContent='Loading...';sections.replaceChildren();try{const response=await fetch('/api/dashboard',{cache:'no-store'});const d=await response.json();if(!response.ok)throw new Error(d.error||'Could not load dashboard.');
-if(staff)table('Clients',['ID','Name','Email','Phone','Address'],d.clients.map(c=>[c.client_id,`${c.first_name} ${c.last_name}`,c.email,c.phone_number,c.address]));
-table('Project requests',['Request','Address','Start date','Budget',...(staff?['Client']:[])],d.requests.map(r=>[link(staff?'anna-request':'request-details',r.request_id,`Request ${r.request_id}`),r.service_address,r.preferred_start_date,money(r.proposed_budget),...(staff?[`${r.first_name} ${r.last_name} (#${r.client_id})`]:[])]));
-table('Quotes',['Quote','Request','Total','Status'],d.quotes.map(q=>[link('quote-details',q.quote_id,`Quote ${q.quote_id}`),q.request_id,money(q.total_quoted_price),q.accepted_at?'Accepted':'Not accepted']));
-table('Orders',['Order','Request','Address','Status','Agreed price'],d.orders.map(o=>[link(staff?'anna-order':'order-details',o.order_id,`Order ${o.order_id}`),o.request_id,o.service_address,o.status.replace(/_/g,' '),money(o.agreed_price)]));
-table('Bills',['Bill','Order','Current version','Total','Status'],d.bills.map(b=>[link(staff?'bill-details':'client-bill',b.bill_id,`Bill ${b.bill_id}`),b.order_id,b.version_number,money(b.total_amount),b.status]));status.textContent='';
-}catch(e){status.textContent=e.message;}finally{refresh.disabled=false;}}
-refresh.addEventListener('click',load);await load();})();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard · Flooring</title>
+  <link rel="stylesheet" href="/account.css">
+  <script src="/auth.js"></script>
+</head>
+<body class="account-page">
+  <main>
+    <h1 id="heading">Your dashboard</h1>
+    <p id="intro"></p>
+    <p id="status" role="status">Loading...</p>
+
+    <div class="tabs">
+      <a id="new-request" class="action" href="/project-request.html" hidden>New Project Request</a>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+
+    <!-- The script adds the dashboard tables here. -->
+    <div id="sections"></div>
+  </main>
+
+  <script>
+    (async () => {
+      // Load the signed-in user and choose the staff or client view.
+      const user = await Auth.require();
+      if (!user) return;
+
+      const staff = user.role === 'anna';
+      document.querySelector('#heading').textContent = staff ? 'Anna’s workspace' : 'Your projects';
+      document.querySelector('#intro').textContent = staff
+        ? 'Manage customers, requests, quotes, installations and billing.'
+        : 'Track your requests, review quotes and follow your installation.';
+      document.querySelector('#new-request').hidden = staff;
+
+      const status = document.querySelector('#status'),
+        sections = document.querySelector('#sections'),
+        refresh = document.querySelector('#refresh');
+
+      const money = v => v == null
+        ? '—'
+        : Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+      function link(file, id, label) {
+        const a = document.createElement('a');
+        a.href = `/${file}.html?id=${encodeURIComponent(id)}`;
+        a.textContent = label;
+        return a;
+      }
+
+      // Render a collapsible table. Each inner array supplies the cells for one row.
+      function table(title, headers, rows) {
+        const card = document.createElement('details');
+        card.className = 'account-card';
+        card.open = true;
+
+        const summary = document.createElement('summary');
+        summary.textContent = `${title} (${rows.length})`;
+        card.append(summary);
+
+        if (!rows.length) {
+          const p = document.createElement('p');
+          p.textContent = 'No records yet.';
+          card.append(p);
+        } else {
+          const wrap = document.createElement('div');
+          wrap.className = 'scroll';
+          const t = document.createElement('table'),
+            head = document.createElement('thead'),
+            tr = document.createElement('tr'),
+            body = document.createElement('tbody');
+
+          for (const h of headers) {
+            const th = document.createElement('th');
+            th.scope = 'col';
+            th.textContent = h;
+            tr.append(th);
+          }
+          head.append(tr);
+
+          for (const values of rows) {
+            const row = document.createElement('tr');
+            for (const value of values) {
+              const cell = document.createElement('td');
+              if (value instanceof Node) cell.append(value);
+              else cell.textContent = value ?? '—';
+              row.append(cell);
+            }
+            body.append(row);
+          }
+
+          t.append(head, body);
+          wrap.append(t);
+          card.append(wrap);
+        }
+
+        sections.append(card);
+      }
+
+      // Rebuild the dashboard on first load and whenever the user clicks Refresh.
+      async function load() {
+        refresh.disabled = true;
+        status.textContent = 'Loading...';
+        sections.replaceChildren();
+
+        try {
+          // The API returns the records this user is allowed to see.
+          const response = await fetch('/api/dashboard', { cache: 'no-store' });
+          const d = await response.json();
+          if (!response.ok) throw new Error(d.error || 'Could not load dashboard.');
+
+          // Convert each list of records into rows for the shared table renderer.
+          if (staff)
+            table(
+              'Clients',
+              ['ID', 'Name', 'Email', 'Phone', 'Address'],
+              d.clients.map(c => [
+                c.client_id,
+                `${c.first_name} ${c.last_name}`,
+                c.email,
+                c.phone_number,
+                c.address
+              ])
+            );
+
+          table(
+            'Project requests',
+            ['Request', 'Address', 'Start date', 'Budget', ...(staff ? ['Client'] : [])],
+            d.requests.map(r => [
+              link(staff ? 'anna-request' : 'request-details', r.request_id, `Request ${r.request_id}`),
+              r.service_address,
+              r.preferred_start_date,
+              money(r.proposed_budget),
+              ...(staff ? [`${r.first_name} ${r.last_name} (#${r.client_id})`] : [])
+            ])
+          );
+
+          table(
+            'Quotes',
+            ['Quote', 'Request', 'Total', 'Status'],
+            d.quotes.map(q => [
+              link('quote-details', q.quote_id, `Quote ${q.quote_id}`),
+              q.request_id,
+              money(q.total_quoted_price),
+              q.accepted_at ? 'Accepted' : 'Not accepted'
+            ])
+          );
+
+          table(
+            'Orders',
+            ['Order', 'Request', 'Address', 'Status', 'Agreed price'],
+            d.orders.map(o => [
+              link(staff ? 'anna-order' : 'order-details', o.order_id, `Order ${o.order_id}`),
+              o.request_id,
+              o.service_address,
+              o.status.replace(/_/g, ' '),
+              money(o.agreed_price)
+            ])
+          );
+
+          table(
+            'Bills',
+            ['Bill', 'Order', 'Current version', 'Total', 'Status'],
+            d.bills.map(b => [
+              link(staff ? 'bill-details' : 'client-bill', b.bill_id, `Bill ${b.bill_id}`),
+              b.order_id,
+              b.version_number,
+              money(b.total_amount),
+              b.status
+            ])
+          );
+
+          // Add Anna-only report tables here before clearing the loading message.
+          if (staff) {
+            const reportResponse = await fetch('/api/anna/reports/inactive-clients', {
+              cache: 'no-store'
+            });
+            const report = await reportResponse.json();
+
+            if (!reportResponse.ok) {
+              throw new Error(report.error || 'Could not load inactive clients.');
+            }
+
+            const rows = report.clients.map(client => [
+              client.client_id,
+              `${client.first_name} ${client.last_name}`
+            ]);
+
+            table('Registered but Inactive Clients', ['ID', 'Name'], rows);
+          }
+          status.textContent = '';
+        } catch (e) {
+          status.textContent = e.message;
+        } finally {
+          refresh.disabled = false;
+        }
+      }
+
+      refresh.addEventListener('click', load);
+      await load();
+    })();
+  </script>
+</body>
+</html>

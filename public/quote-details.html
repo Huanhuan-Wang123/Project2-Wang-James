@@ -1,464 +1,612 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quote details</title><link rel="stylesheet" href="/installation.css"><link rel="stylesheet" href="/account.css"><link rel="stylesheet" href="/workflow.css"><script src="/auth.js"></script><script src="/workflow.js"></script></head><body><main class="shell"><header class="workspace-heading"><div><p class="eyebrow" id="quote-eyebrow">PROJECTS & QUOTES</p><h1>Quote details</h1><p class="intro">Your materials, pricing and installation plan in one place.</p></div><button id="refresh-quote" class="secondary" type="button">Refresh Quote</button></header><div class="feedback"><p id="status" role="status">Loading quote…</p></div>
-<section id="quote-content" hidden><div class="overview-panel"><div><span id="quote-state" class="status-pill" data-state="pending">Checking status</span><h2 id="quote-heading"></h2><p id="quote-request-label"></p></div><div class="overview-facts"><div><span>Proposed installation start</span><strong id="quote-start"></strong></div><div><span>Quote created</span><strong id="quote-created"></strong></div></div><div class="overview-money"><span>Total quoted price</span><strong id="quote-total"></strong></div></div><div class="order-heading"><div><h2>Everything for this quote</h2><p>Choose a section to take a closer look.</p></div></div><div class="section-grid workspace-grid"><button class="section-card" type="button" data-dialog="quote-info-dialog" aria-controls="quote-info-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><span class="card-number">01</span></span><span class="card-title">Main Details</span><span class="card-description">Review the price breakdown, dates and notes for this quote.</span><span class="card-footer"><span id="quote-info-preview">Quote details</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card" type="button" data-dialog="quote-items-dialog" aria-controls="quote-items-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 12h18M12 3v9M9 12v9"/></svg></span><span class="card-number">02</span></span><span class="card-title">Line Items</span><span class="card-description">See room materials, labor and adjustments behind the total.</span><span class="card-footer"><span id="quote-items-preview">Loading items…</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card" type="button" data-dialog="quote-response-dialog" aria-controls="quote-response-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg></span><span class="card-number">03</span></span><span class="card-title"><span id="response-card-title">Your Response</span></span><span class="card-description"><span id="response-card-description">Ask for changes or accept the quote and installation schedule.</span></span><span class="card-footer"><span id="quote-response-preview">Loading status…</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card" type="button" data-dialog="quote-history-dialog" aria-controls="quote-history-dialog" aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/></svg></span><span class="card-number">04</span></span><span class="card-title">Negotiation History</span><span class="card-description">Follow messages and responses across this project’s quote versions.</span><span class="card-footer"><span id="quote-history-preview">Loading history…</span><span class="card-arrow" aria-hidden="true">↗</span></span></button></div></section></main><dialog id="quote-info-dialog" class="" aria-labelledby="quote-info-dialog-title"><header class="dialog-header"><div><p class="eyebrow">01 / DETAILS</p><h2 id="quote-info-dialog-title">Main Details</h2></div><button class="close-dialog" type="button" aria-label="Close Main Details" autofocus>×</button></header><div class="dialog-body"><table class="quote-table" aria-label="Quote details">
-  <thead>
-    <tr>
-      <th scope="col">Field</th>
-      <th scope="col">Value</th>
-    </tr>
-  </thead>
-  <tbody id="details"></tbody>
-</table>
-</div></dialog><dialog id="quote-items-dialog" class="wide" aria-labelledby="quote-items-dialog-title"><header class="dialog-header"><div><p class="eyebrow">02 / DETAILS</p><h2 id="quote-items-dialog-title">Line Items</h2></div><button class="close-dialog" type="button" aria-label="Close Line Items" autofocus>×</button></header><div class="dialog-body"><section id="line-items-section" hidden>
-  
-<p id="line-items-status" role="status"></p>
+<!doctype html>
+<html lang="en">
 
-<div class="table-scroll">
-  <table id="line-items-table" class="quote-table items-table"
-         aria-label="Quote line items" hidden>
-    <thead>
-      <tr>
-        <th scope="col">Room / Area</th>
-        <th scope="col">Description</th>
-        <th scope="col">Quantity</th>
-        <th scope="col">Unit price</th>
-        <th scope="col">Amount</th>
-      </tr>
-    </thead>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quote details</title>
+  <link rel="stylesheet" href="/installation.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/workflow.css">
+  <script src="/auth.js"></script>
+  <script src="/workflow.js"></script>
+</head>
 
-    <tbody id="line-items-body"></tbody>
+<body>
+  <main class="shell">
+    <header class="workspace-heading">
+      <div>
+        <p class="eyebrow" id="quote-eyebrow">PROJECTS & QUOTES</p>
+        <h1>Quote details</h1>
+        <p class="intro">Your materials, pricing and installation plan in one place.</p>
+      </div><button id="refresh-quote" class="secondary" type="button">Refresh Quote</button>
+    </header>
+    <div class="feedback">
+      <p id="status" role="status">Loading quote…</p>
+    </div>
+    <section id="quote-content" hidden>
+      <div class="overview-panel">
+        <div><span id="quote-state" class="status-pill" data-state="pending">Checking status</span>
+          <h2 id="quote-heading"></h2>
+          <p id="quote-request-label"></p>
+        </div>
+        <div class="overview-facts">
+          <div><span>Proposed installation start</span><strong id="quote-start"></strong></div>
+          <div><span>Quote created</span><strong id="quote-created"></strong></div>
+        </div>
+        <div class="overview-money"><span>Total quoted price</span><strong id="quote-total"></strong></div>
+      </div>
+      <div class="order-heading">
+        <div>
+          <h2>Everything for this quote</h2>
+          <p>Choose a section to take a closer look.</p>
+        </div>
+      </div>
+      <div class="section-grid workspace-grid"><button class="section-card" type="button"
+          data-dialog="quote-info-dialog" aria-controls="quote-info-dialog" aria-haspopup="dialog"><span
+            class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="3" width="14" height="18" rx="2" />
+                <path d="M9 8h6M9 12h6M9 16h4" />
+              </svg></span><span class="card-number">01</span></span><span class="card-title">Main
+            Details</span><span class="card-description">Review the price breakdown, dates and notes for this
+            quote.</span><span class="card-footer"><span id="quote-info-preview">Quote details</span><span
+              class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card"
+          type="button" data-dialog="quote-items-dialog" aria-controls="quote-items-dialog"
+          aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M3 3h18v18H3zM3 12h18M12 3v9M9 12v9" />
+              </svg></span><span class="card-number">02</span></span><span class="card-title">Line
+            Items</span><span class="card-description">See room materials, labor and adjustments behind the
+            total.</span><span class="card-footer"><span id="quote-items-preview">Loading items…</span><span
+              class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card"
+          type="button" data-dialog="quote-response-dialog" aria-controls="quote-response-dialog"
+          aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+              </svg></span><span class="card-number">03</span></span><span class="card-title"><span
+              id="response-card-title">Your Response</span></span><span class="card-description"><span
+              id="response-card-description">Ask for changes or accept the quote and installation
+              schedule.</span></span><span class="card-footer"><span id="quote-response-preview">Loading
+              status…</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button
+          class="section-card" type="button" data-dialog="quote-history-dialog"
+          aria-controls="quote-history-dialog" aria-haspopup="dialog"><span class="card-top"><span
+              class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2" />
+              </svg></span><span class="card-number">04</span></span><span class="card-title">Negotiation
+            History</span><span class="card-description">Follow messages and responses across this project’s
+            quote versions.</span><span class="card-footer"><span id="quote-history-preview">Loading
+              history…</span><span class="card-arrow" aria-hidden="true">↗</span></span></button></div>
+    </section>
+  </main>
+  <dialog id="quote-info-dialog" class="" aria-labelledby="quote-info-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">01 / DETAILS</p>
+        <h2 id="quote-info-dialog-title">Main Details</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Main Details" autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <table class="quote-table" aria-label="Quote details">
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            <th scope="col">Value</th>
+          </tr>
+        </thead>
+        <tbody id="details"></tbody>
+      </table>
+    </div>
+  </dialog>
+  <dialog id="quote-items-dialog" class="wide" aria-labelledby="quote-items-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">02 / DETAILS</p>
+        <h2 id="quote-items-dialog-title">Line Items</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Line Items" autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <section id="line-items-section" hidden>
 
-    <tfoot>
-      <tr>
-        <th scope="row" colspan="4">Total</th>
-        <td id="line-items-total"></td>
-      </tr>
-    </tfoot>
-  </table>
-</div>
-</section>
+        <p id="line-items-status" role="status"></p>
 
-</div></dialog><dialog id="quote-response-dialog" class="" aria-labelledby="quote-response-dialog-title"><header class="dialog-header"><div><p class="eyebrow">03 / DETAILS</p><h2 id="quote-response-dialog-title">Your Response</h2></div><button class="close-dialog" type="button" aria-label="Close Your Response" autofocus>×</button></header><div class="dialog-body"><section id="customer-response" hidden>
+        <div class="table-scroll">
+          <table id="line-items-table" class="quote-table items-table" aria-label="Quote line items" hidden>
+            <thead>
+              <tr>
+                <th scope="col">Room / Area</th>
+                <th scope="col">Description</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Unit price</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
 
-  <p class="notice">Only the customer who owns this quote can accept it or request changes.</p>
-  <p id="response-status" role="status"></p>
-  <p id="response-result" role="status"></p>
-  <p id="order-link-row" hidden><a id="view-order-link">View Order</a></p>
-  <form id="message-form">
-    <label for="customer-message">Modification request / message to Anna</label>
-    <textarea id="customer-message" rows="4" maxlength="5000" required disabled></textarea>
-    <button id="send-message" type="submit" disabled>Send Modification Request</button>
-  </form>
-  <p class="accept-panel" id="accept-confirmation-row"><label>
-    <input id="accept-confirmation" type="checkbox" disabled>
-    <span id="accept-description">I accept this quote and its installation schedule.</span>
-  </label></p>
-  <button id="accept-quote" type="button" disabled>Accept Quote</button>
-  <button id="refresh-response" type="button">Refresh Status / History</button>
-</section></div></dialog><dialog id="quote-history-dialog" class="wide" aria-labelledby="quote-history-dialog-title"><header class="dialog-header"><div><p class="eyebrow">04 / DETAILS</p><h2 id="quote-history-dialog-title">Negotiation History</h2></div><button class="close-dialog" type="button" aria-label="Close Negotiation History" autofocus>×</button></header><div class="dialog-body"><button id="refresh-history" type="button" class="secondary">Refresh History</button>
-  <p>Messages for this project request, including earlier quote versions.</p>
-  <p id="negotiation-status" role="status"></p>
-  <div class="table-scroll">
-    <table class="quote-table history-table" aria-label="Negotiation history">
-      <thead><tr>
-        <th scope="col">Date and time</th><th scope="col">From</th>
-        <th scope="col">Quote ID</th><th scope="col">Type</th><th scope="col">Message</th>
-      </tr></thead>
-      <tbody id="negotiation-body"></tbody>
-    </table>
-  </div>
+            <tbody id="line-items-body"></tbody>
 
+            <tfoot>
+              <tr>
+                <th scope="row" colspan="4">Total</th>
+                <td id="line-items-total"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
 
-</div></dialog><script>
-(async () => {
-  const signedIn = await Auth.require(null);
-  if (!signedIn) return;
-  WorkspaceDialogs.init();
-  let quoteLoading = false, stateLoading = false;
-  const setText = (id, value) => { document.getElementById(id).textContent = value; };
-  const setState = (label, state) => { setText('quote-state', label); document.getElementById('quote-state').dataset.state = state; };
-  setText('quote-eyebrow', `${signedIn.role === 'anna' ? 'ANNA' : 'CLIENT'} / PROJECTS & QUOTES`);
-  if (signedIn.role === 'anna') {
-    setText('response-card-title', 'Customer Response');
-    setText('response-card-description', 'Check the client’s response and open the resulting order.');
-  }
-  document.querySelector('#refresh-quote').addEventListener('click', () => { if (!actionPending && !stateLoading) loadQuote(); });
-  document.querySelector('#refresh-history').addEventListener('click', () => { if (!actionPending && !quoteLoading) loadCustomerState(); });
+    </div>
+  </dialog>
+  <dialog id="quote-response-dialog" class="" aria-labelledby="quote-response-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">03 / DETAILS</p>
+        <h2 id="quote-response-dialog-title">Your Response</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Your Response" autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <section id="customer-response" hidden>
 
-    const quoteId = new URLSearchParams(location.search).get('id');
-    const status = document.querySelector('#status');
-    const details = document.querySelector('#details');
-    const money = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    });
-    async function loadQuoteItems(id) {
-  const section = document.querySelector('#line-items-section');
-  const status = document.querySelector('#line-items-status');
-  const table = document.querySelector('#line-items-table');
-  const body = document.querySelector('#line-items-body');
-  const totalCell = document.querySelector('#line-items-total');
+        <p class="notice">Only the customer who owns this quote can accept it or request changes.</p>
+        <p id="response-status" role="status"></p>
+        <p id="response-result" role="status"></p>
+        <p id="order-link-row" hidden><a id="view-order-link">View Order</a></p>
+        <form id="message-form">
+          <label for="customer-message">Modification request / message to Anna</label>
+          <textarea id="customer-message" rows="4" maxlength="5000" required disabled></textarea>
+          <button id="send-message" type="submit" disabled>Send Modification Request</button>
+        </form>
+        <p class="accept-panel" id="accept-confirmation-row"><label>
+            <input id="accept-confirmation" type="checkbox" disabled>
+            <span id="accept-description">I accept this quote and its installation schedule.</span>
+          </label></p>
+        <button id="accept-quote" type="button" disabled>Accept Quote</button>
+        <button id="refresh-response" type="button">Refresh Status / History</button>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="quote-history-dialog" class="wide" aria-labelledby="quote-history-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">04 / DETAILS</p>
+        <h2 id="quote-history-dialog-title">Negotiation History</h2>
+      </div><button class="close-dialog" type="button" aria-label="Close Negotiation History"
+        autofocus>×</button>
+    </header>
+    <div class="dialog-body"><button id="refresh-history" type="button" class="secondary">Refresh
+        History</button>
+      <p>Messages for this project request, including earlier quote versions.</p>
+      <p id="negotiation-status" role="status"></p>
+      <div class="table-scroll">
+        <table class="quote-table history-table" aria-label="Negotiation history">
+          <thead>
+            <tr>
+              <th scope="col">Date and time</th>
+              <th scope="col">From</th>
+              <th scope="col">Quote ID</th>
+              <th scope="col">Type</th>
+              <th scope="col">Message</th>
+            </tr>
+          </thead>
+          <tbody id="negotiation-body"></tbody>
+        </table>
+      </div>
 
-  section.hidden = false;
-  table.hidden = true;
-  body.replaceChildren();
-  totalCell.textContent = '';
-  status.textContent = 'Loading line items...';
-
-  const money = value => Number(value).toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-
-  const unitPrice = value => Number(value).toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4
-  });
-
-  const typeLabels = {
-    material: 'Flooring material',
-    removal: 'Existing flooring removal',
-    labor: 'Installation labor',
-    underlayment: 'Underlayment',
-    trim_baseboard: 'Trim / baseboard',
-    stairs: 'Stairs',
-    delivery: 'Delivery',
-    other_charge: 'Other charge',
-    discount: 'Discount'
-  };
-
-  try {
-    const response = await fetch(
-      `/api/quotes/${encodeURIComponent(id)}/items`
-    );
-
-    if (!response.ok) {
-      throw new Error('Could not load line items.');
-    }
-
-    const items = await response.json();
-
-    if (!Array.isArray(items)) {
-      throw new Error('Invalid line items response.');
-    }
-
-    setText('quote-items-preview', `${items.length} line item${items.length === 1 ? '' : 's'}`);
-    if (items.length === 0) {
-      status.textContent = 'No line items recorded.';
-      return;
-    }
-
-    const rows = document.createDocumentFragment();
-    let totalCents = 0;
-
-    for (const item of items) {
-      const amount = Number(item.line_amount);
-
-      if (item.line_amount == null || !Number.isFinite(amount)) {
-        throw new Error('Invalid line amount.');
+    </div>
+  </dialog>
+  <script>
+    (async () => {
+      const signedIn = await Auth.require(null);
+      if (!signedIn)
+        return;
+      WorkspaceDialogs.init();
+      let quoteLoading = false, stateLoading = false;
+      const setText = (id, value) => {
+        document.getElementById(id).textContent = value;
+      };
+      const setState = (label, state) => {
+        setText('quote-state', label);
+        document.getElementById('quote-state').dataset.state = state;
+      };
+      setText('quote-eyebrow', `${signedIn.role === 'anna' ? 'ANNA' : 'CLIENT'} / PROJECTS & QUOTES`);
+      if (signedIn.role === 'anna') {
+        setText('response-card-title', 'Customer Response');
+        setText('response-card-description', 'Check the client’s response and open the resulting order.');
       }
-
-      totalCents += Math.round(amount * 100);
-
-      // Old material items may not have a room assigned yet.
-      const room = item.room_name || (
-        item.room_id != null || item.item_type === 'material'
-          ? 'Room not specified'
-          : 'Whole project'
-      );
-
-      const description = item.item_type === 'material'
-        ? (item.product_name
-            ? `${item.product_name} flooring`
-            : 'Flooring material')
-        : (typeLabels[item.item_type] || item.item_type);
-
-      const rawUnit = item.quantity_unit || '';
-      const unit = rawUnit.toLowerCase() === 'sqft'
-        ? 'ft²'
-        : rawUnit;
-
-      let quantity = '—';
-
-      if (item.quantity != null && item.quantity !== '') {
-        const formatted = Number(item.quantity).toLocaleString(
-          'en-US',
-          { maximumFractionDigits: 3 }
-        );
-
-        quantity = unit ? `${formatted} ${unit}` : formatted;
-      }
-
-      let price = '—';
-
-      if (item.unit_price != null && item.unit_price !== '') {
-        price = unitPrice(item.unit_price);
-        if (unit) price += `/${unit}`;
-      }
-
-      const row = document.createElement('tr');
-      const values = [
-        room,
-        description,
-        quantity,
-        price,
-        money(amount)
-      ];
-
-      values.forEach((value, index) => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-
-        if (index >= 2) {
-          cell.style.textAlign = 'right';
-        }
-
-        row.appendChild(cell);
+      document.querySelector('#refresh-quote').addEventListener('click', () => {
+        if (!actionPending && !stateLoading)
+          loadQuote();
+      });
+      document.querySelector('#refresh-history').addEventListener('click', () => {
+        if (!actionPending && !quoteLoading)
+          loadCustomerState();
       });
 
-      rows.appendChild(row);
-    }
+      const quoteId = new URLSearchParams(location.search).get('id');
+      const status = document.querySelector('#status');
+      const details = document.querySelector('#details');
+      const money = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+      });
+      // Build the quote breakdown, including room-level material rows.
+      async function loadQuoteItems(id) {
+        const section = document.querySelector('#line-items-section');
+        const status = document.querySelector('#line-items-status');
+        const table = document.querySelector('#line-items-table');
+        const body = document.querySelector('#line-items-body');
+        const totalCell = document.querySelector('#line-items-total');
 
-    body.appendChild(rows);
-    totalCell.textContent = money(totalCents / 100);
-    totalCell.style.textAlign = 'right';
-    totalCell.style.fontWeight = 'bold';
+        section.hidden = false;
+        table.hidden = true;
+        body.replaceChildren();
+        totalCell.textContent = '';
+        status.textContent = 'Loading line items...';
 
-    table.hidden = false;
-    status.textContent = '';
-  } catch (error) {
-    console.error(error);
-    body.replaceChildren();
-    totalCell.textContent = '';
-    table.hidden = true;
-    status.textContent = 'Could not load quote line items.'; setText('quote-items-preview', 'Unable to load items');
-  }
-}
-    async function loadQuote() {
-      if (quoteLoading) return;
-      if (!/^[1-9]\d*$/.test(quoteId ?? '')) {
-        status.textContent = 'Enter a valid quote ID in the URL.';
-        return;
+        const money = value => Number(value).toLocaleString(
+          'en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+        const unitPrice = value => Number(value).toLocaleString(
+          'en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4});
+
+        const typeLabels = {
+          material: 'Flooring material',
+          removal: 'Existing flooring removal',
+          labor: 'Installation labor',
+          underlayment: 'Underlayment',
+          trim_baseboard: 'Trim / baseboard',
+          stairs: 'Stairs',
+          delivery: 'Delivery',
+          other_charge: 'Other charge',
+          discount: 'Discount'
+        };
+
+        try {
+          const response = await fetch(`/api/quotes/${encodeURIComponent(id)}/items`);
+
+          if (!response.ok) {
+            throw new Error('Could not load line items.');
+          }
+
+          const items = await response.json();
+
+          if (!Array.isArray(items)) {
+            throw new Error('Invalid line items response.');
+          }
+
+          setText('quote-items-preview', `${items.length} line item${items.length === 1 ? '' : 's'}`);
+          if (items.length === 0) {
+            status.textContent = 'No line items recorded.';
+            return;
+          }
+
+          const rows = document.createDocumentFragment();
+          let totalCents = 0;
+
+          for (const item of items) {
+            const amount = Number(item.line_amount);
+
+            if (item.line_amount == null || !Number.isFinite(amount)) {
+              throw new Error('Invalid line amount.');
+            }
+
+            totalCents += Math.round(amount * 100);
+
+            // Old material items may not have a room assigned yet.
+            const room = item.room_name ||
+              (item.room_id != null || item.item_type === 'material' ? 'Room not specified' : 'Whole project');
+
+            const description = item.item_type === 'material' ?
+              (item.product_name ? `${item.product_name} flooring` : 'Flooring material') :
+              (typeLabels[item.item_type] || item.item_type);
+
+            const rawUnit = item.quantity_unit || '';
+            const unit = rawUnit.toLowerCase() === 'sqft' ? 'ft²' : rawUnit;
+
+            let quantity = '—';
+
+            if (item.quantity != null && item.quantity !== '') {
+              const formatted = Number(item.quantity).toLocaleString('en-US', {maximumFractionDigits: 3});
+
+              quantity = unit ? `${formatted} ${unit}` : formatted;
+            }
+
+            let price = '—';
+
+            if (item.unit_price != null && item.unit_price !== '') {
+              price = unitPrice(item.unit_price);
+              if (unit)
+                price += `/${unit}`;
+            }
+
+            const row = document.createElement('tr');
+            const values = [room, description, quantity, price, money(amount)];
+
+            values.forEach((value, index) => {
+              const cell = document.createElement('td');
+              cell.textContent = value;
+
+              if (index >= 2) {
+                cell.style.textAlign = 'right';
+              }
+
+              row.appendChild(cell);
+            });
+
+            rows.appendChild(row);
+          }
+
+          body.appendChild(rows);
+          totalCell.textContent = money(totalCents / 100);
+          totalCell.style.textAlign = 'right';
+          totalCell.style.fontWeight = 'bold';
+
+          table.hidden = false;
+          status.textContent = '';
+        } catch (error) {
+          console.error(error);
+          body.replaceChildren();
+          totalCell.textContent = '';
+          table.hidden = true;
+          status.textContent = 'Could not load quote line items.';
+          setText('quote-items-preview', 'Unable to load items');
+        }
       }
-
-      quoteLoading = true; document.querySelector('#refresh-quote').disabled = true;
-      try {
-        const response = await fetch(`/api/quotes/${quoteId}`);
-        if (response.status === 404) {
-          status.textContent = 'Quote not found.';
+      async function loadQuote() {
+        if (quoteLoading)
+          return;
+        if (!/^[1-9]\d*$/.test(quoteId ?? '')) {
+          status.textContent = 'Enter a valid quote ID in the URL.';
           return;
         }
-        if (!response.ok) throw new Error('Could not load quote.');
 
-        const quote = await response.json();
-        details.replaceChildren();
-        responseSection.hidden = false;
-        setText('quote-heading', `Quote #${quote.quote_id}`);
-        setText('quote-request-label', `Project request #${quote.request_id}`);
-        setText('quote-info-preview', `Request #${quote.request_id}`);
-        setText('quote-total', money.format(Number(quote.total_quoted_price)));
-        setText('quote-start', quote.proposed_start_date || 'Not specified');
-        setText('quote-created', quote.quote_at || 'Not specified');
-        document.querySelector('#quote-content').hidden = false;
-        document.querySelector('#accept-description').textContent =
-          `I accept Quote ${quote.quote_id}, total ${money.format(Number(quote.total_quoted_price))}, and its installation schedule.`;
-        const fields = [
-          ['Quote ID', quote.quote_id],
-          ['Request ID', quote.request_id],
-          ['Quote date and time', quote.quote_at],
-          ['Estimated material cost', money.format(Number(quote.estimated_material_cost))],
-          ['Estimated labor cost', money.format(Number(quote.estimated_labor_cost))],
-          ['Other charges or discount', money.format(Number(quote.other_charges_or_discount))],
-          ['Total quoted price', money.format(Number(quote.total_quoted_price))],
-          ['Proposed installation start', quote.proposed_start_date],
-          ['Proposed installation end', quote.proposed_end_date],
-          ['Note', quote.note],
-          ['Accepted at', quote.accepted_at ?? 'Not yet accepted'],
-        ];
-
-        for (const [label, value] of fields) {
-  const row = document.createElement('tr');
-  const fieldCell = document.createElement('th');
-  const valueCell = document.createElement('td');
-
-  fieldCell.scope = 'row';
-  fieldCell.textContent = label;
-  valueCell.textContent = value ?? '—';
-
-  if (label === 'Total quoted price') {
-    row.className = 'quote-total';
-  }
-
-  row.append(fieldCell, valueCell);
-  details.append(row);
-}
-
-        status.textContent = '';
-        await loadQuoteItems(quote.quote_id);
-        await loadCustomerState();
-      } catch {
-        status.textContent = 'Could not load the quote.';
-      } finally { quoteLoading = false; document.querySelector('#refresh-quote').disabled = false; }
-    }
-
-    const responseSection = document.querySelector('#customer-response');
-    if (signedIn.role === 'anna') {
-      document.querySelector('#message-form').hidden = true;
-      document.querySelector('#accept-confirmation-row').hidden = true;
-      document.querySelector('#accept-quote').hidden = true;
-      setText('quote-response-dialog-title', 'Customer Response');
-    }
-    const responseStatus = document.querySelector('#response-status');
-    const responseResult = document.querySelector('#response-result');
-    const messageForm = document.querySelector('#message-form');
-    const messageInput = document.querySelector('#customer-message');
-    const sendButton = document.querySelector('#send-message');
-    const acceptButton = document.querySelector('#accept-quote');
-    const confirmation = document.querySelector('#accept-confirmation');
-    const historyBody = document.querySelector('#negotiation-body');
-    const historyStatus = document.querySelector('#negotiation-status');
-    let canRespond = false;
-    let actionPending = false;
-
-    function updateResponseControls() {
-      sendButton.disabled = !canRespond || actionPending;
-      messageInput.disabled = !canRespond || actionPending;
-      confirmation.disabled = !canRespond || actionPending;
-      acceptButton.disabled = !canRespond || actionPending || !confirmation.checked;
-    }
-
-    async function responseJSON(response) {
-      let data;
-      try { data = await response.json(); }
-      catch { throw new Error('Unexpected response. Check that the updated app.js is running.'); }
-      if (!response.ok) throw new Error(data.error || 'Could not complete this action.');
-      return data;
-    }
-
-    async function loadCustomerState() {
-      if (stateLoading) return;
-      stateLoading = true;
-      document.querySelector('#refresh-response').disabled = true;
-      document.querySelector('#refresh-history').disabled = true;
-      setState('Checking status', 'pending');
-      canRespond = false;
-      updateResponseControls();
-      document.querySelector('#order-link-row').hidden = true;
-      responseStatus.textContent = 'Loading response options...';
-      historyStatus.textContent = 'Loading negotiation history...';
-      historyBody.replaceChildren();
-      try {
-        const data = await responseJSON(await fetch(
-          `${signedIn.role === 'anna' ? '/api/anna/quotes' : '/api/quotes'}/${encodeURIComponent(quoteId)}/customer-state`, { cache: 'no-store' }
-        ));
-        const labels = {
-          counteroffer: 'Modification request', reply: 'Reply',
-          request_rejected: 'Request rejected', quote_rejected: 'Quote rejected',
-          request_canceled: 'Request canceled'
-        };
-        for (const event of data.events) {
-          const row = document.createElement('tr');
-          for (const value of [event.created_date,
-            event.actor_role === 'client' ? 'Client' : 'Anna',
-            event.quote_id ?? '—', labels[event.event_type] || event.event_type,
-            event.message || '—']) {
-            const cell = document.createElement('td');
-            cell.textContent = value;
-            row.appendChild(cell);
+        quoteLoading = true;
+        document.querySelector('#refresh-quote').disabled = true;
+        try {
+          const response = await fetch(`/api/quotes/${quoteId}`);
+          if (response.status === 404) {
+            status.textContent = 'Quote not found.';
+            return;
           }
-          historyBody.appendChild(row);
+          if (!response.ok)
+            throw new Error('Could not load quote.');
+
+          const quote = await response.json();
+          details.replaceChildren();
+          responseSection.hidden = false;
+          setText('quote-heading', `Quote #${quote.quote_id}`);
+          setText('quote-request-label', `Project request #${quote.request_id}`);
+          setText('quote-info-preview', `Request #${quote.request_id}`);
+          setText('quote-total', money.format(Number(quote.total_quoted_price)));
+          setText('quote-start', quote.proposed_start_date || 'Not specified');
+          setText('quote-created', quote.quote_at || 'Not specified');
+          document.querySelector('#quote-content').hidden = false;
+          document.querySelector('#accept-description').textContent = `I accept Quote ${quote.quote_id}, total ${
+            money.format(Number(quote.total_quoted_price))}, and its installation schedule.`;
+          const fields = [
+            ['Quote ID', quote.quote_id],
+            ['Request ID', quote.request_id],
+            ['Quote date and time', quote.quote_at],
+            ['Estimated material cost', money.format(Number(quote.estimated_material_cost))],
+            ['Estimated labor cost', money.format(Number(quote.estimated_labor_cost))],
+            ['Other charges or discount', money.format(Number(quote.other_charges_or_discount))],
+            ['Total quoted price', money.format(Number(quote.total_quoted_price))],
+            ['Proposed installation start', quote.proposed_start_date],
+            ['Proposed installation end', quote.proposed_end_date],
+            ['Note', quote.note],
+            ['Accepted at', quote.accepted_at ?? 'Not yet accepted'],
+          ];
+
+          for (const [label, value] of fields) {
+            const row = document.createElement('tr');
+            const fieldCell = document.createElement('th');
+            const valueCell = document.createElement('td');
+
+            fieldCell.scope = 'row';
+            fieldCell.textContent = label;
+            valueCell.textContent = value ?? '—';
+
+            if (label === 'Total quoted price') {
+              row.className = 'quote-total';
+            }
+
+            row.append(fieldCell, valueCell);
+            details.append(row);
+          }
+
+          status.textContent = '';
+          await loadQuoteItems(quote.quote_id);
+          await loadCustomerState();
+        } catch {
+          status.textContent = 'Could not load the quote.';
+        } finally {
+          quoteLoading = false;
+          document.querySelector('#refresh-quote').disabled = false;
         }
-        historyStatus.textContent = data.events.length ? '' : 'No negotiation messages yet.';
-        setText('quote-history-preview', `${data.events.length} history entries`);
-        canRespond = signedIn.role === 'client' && data.can_respond === true;
-        if (data.order) {
-          const orderLink = document.querySelector('#view-order-link');
-          orderLink.href = `/${signedIn.role === 'anna' ? 'anna-order' : 'order-details'}.html?id=${encodeURIComponent(data.order.order_id)}`;
-          orderLink.textContent = `View Order ${data.order.order_id}`;
-          document.querySelector('#order-link-row').hidden = false;
-          const sameQuote = String(data.order.accepted_quote_id) === String(quoteId);
-          setState(sameQuote ? 'Accepted' : 'Another quote accepted', sameQuote ? 'accepted' : 'closed');
-          setText('quote-response-preview', `Order #${data.order.order_id} · ${data.order.status}`);
-          responseStatus.textContent = `${sameQuote ? 'This quote' : `Quote ${data.order.accepted_quote_id}`} has installation order ${data.order.order_id}. Status: ${data.order.status}. Agreed price: ${money.format(Number(data.order.agreed_price))}.`;
-        } else if (data.accepted_quote_id) {
-          setState(String(data.accepted_quote_id) === String(quoteId) ? 'Accepted' : 'Another quote accepted', 'accepted');
-          setText('quote-response-preview', 'Accepted quote recorded');
-          responseStatus.textContent = `Quote ${data.accepted_quote_id} has already been accepted. Contact Anna if the order is missing.`;
-        } else if (data.blocked) {
-          setState('Closed', 'closed'); setText('quote-response-preview', 'Responses closed');
-          responseStatus.textContent = 'This quote or request is closed.';
-        } else {
-          setState('Awaiting response', 'pending'); setText('quote-response-preview', 'Awaiting client response');
-          responseStatus.textContent = signedIn.role === 'anna' ? 'Waiting for the client to respond.' : 'You can send a modification request or accept this quote.';
+      }
+
+      const responseSection = document.querySelector('#customer-response');
+      if (signedIn.role === 'anna') {
+        document.querySelector('#message-form').hidden = true;
+        document.querySelector('#accept-confirmation-row').hidden = true;
+        document.querySelector('#accept-quote').hidden = true;
+        setText('quote-response-dialog-title', 'Customer Response');
+      }
+      const responseStatus = document.querySelector('#response-status');
+      const responseResult = document.querySelector('#response-result');
+      const messageForm = document.querySelector('#message-form');
+      const messageInput = document.querySelector('#customer-message');
+      const sendButton = document.querySelector('#send-message');
+      const acceptButton = document.querySelector('#accept-quote');
+      const confirmation = document.querySelector('#accept-confirmation');
+      const historyBody = document.querySelector('#negotiation-body');
+      const historyStatus = document.querySelector('#negotiation-status');
+      let canRespond = false;
+      let actionPending = false;
+
+      function updateResponseControls() {
+        sendButton.disabled = !canRespond || actionPending;
+        messageInput.disabled = !canRespond || actionPending;
+        confirmation.disabled = !canRespond || actionPending;
+        acceptButton.disabled = !canRespond || actionPending || !confirmation.checked;
+      }
+
+      async function responseJSON(response) {
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error('Unexpected response. Check that the updated app.js is running.');
         }
-      } catch (error) {
-        responseStatus.textContent = error.message;
-        historyStatus.textContent = 'Could not load negotiation history.';
-        setState('Status unavailable', 'pending'); setText('quote-history-preview', 'Unable to load history'); setText('quote-response-preview', 'Unable to load status');
+        if (!response.ok)
+          throw new Error(data.error || 'Could not complete this action.');
+        return data;
       }
-      stateLoading = false;
-      document.querySelector('#refresh-response').disabled = false;
-      document.querySelector('#refresh-history').disabled = false;
-      updateResponseControls();
-    }
 
-    confirmation.addEventListener('change', updateResponseControls);
-    document.querySelector('#refresh-response').addEventListener('click', () => {
-      if (!actionPending && !quoteLoading) loadCustomerState();
-    });
-
-    messageForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (!canRespond || actionPending) return;
-      const message = messageInput.value.trim();
-      if (!message || message.length > 5000) {
-        responseResult.textContent = 'Enter a message between 1 and 5000 characters.';
-        return;
+      // Refresh negotiation history, allowed responses, and the order link after acceptance.
+      async function loadCustomerState() {
+        if (stateLoading)
+          return;
+        stateLoading = true;
+        document.querySelector('#refresh-response').disabled = true;
+        document.querySelector('#refresh-history').disabled = true;
+        setState('Checking status', 'pending');
+        canRespond = false;
+        updateResponseControls();
+        document.querySelector('#order-link-row').hidden = true;
+        responseStatus.textContent = 'Loading response options...';
+        historyStatus.textContent = 'Loading negotiation history...';
+        historyBody.replaceChildren();
+        try {
+          const data = await responseJSON(await fetch(
+            `${signedIn.role === 'anna' ? '/api/anna/quotes' : '/api/quotes'}/${
+              encodeURIComponent(quoteId)}/customer-state`,
+            {cache: 'no-store'}));
+          const labels = {
+            counteroffer: 'Modification request',
+            reply: 'Reply',
+            request_rejected: 'Request rejected',
+            quote_rejected: 'Quote rejected',
+            request_canceled: 'Request canceled'
+          };
+          for (const event of data.events) {
+            const row = document.createElement('tr');
+            for (const value of
+                   [event.created_date, event.actor_role === 'client' ? 'Client' : 'Anna', event.quote_id ?? '—',
+                    labels[event.event_type] || event.event_type, event.message || '—']) {
+              const cell = document.createElement('td');
+              cell.textContent = value;
+              row.appendChild(cell);
+            }
+            historyBody.appendChild(row);
+          }
+          historyStatus.textContent = data.events.length ? '' : 'No negotiation messages yet.';
+          setText('quote-history-preview', `${data.events.length} history entries`);
+          canRespond = signedIn.role === 'client' && data.can_respond === true;
+          if (data.order) {
+            const orderLink = document.querySelector('#view-order-link');
+            orderLink.href = `/${signedIn.role === 'anna' ? 'anna-order' : 'order-details'}.html?id=${
+              encodeURIComponent(data.order.order_id)}`;
+            orderLink.textContent = `View Order ${data.order.order_id}`;
+            document.querySelector('#order-link-row').hidden = false;
+            const sameQuote = String(data.order.accepted_quote_id) === String(quoteId);
+            setState(sameQuote ? 'Accepted' : 'Another quote accepted', sameQuote ? 'accepted' : 'closed');
+            setText('quote-response-preview', `Order #${data.order.order_id} · ${data.order.status}`);
+            responseStatus.textContent =
+              `${sameQuote ? 'This quote' : `Quote ${data.order.accepted_quote_id}`} has installation order ${
+                data.order.order_id}. Status: ${data.order.status}. Agreed price: ${
+                money.format(Number(data.order.agreed_price))}.`;
+          } else if (data.accepted_quote_id) {
+            setState(
+              String(data.accepted_quote_id) === String(quoteId) ? 'Accepted' : 'Another quote accepted',
+              'accepted');
+            setText('quote-response-preview', 'Accepted quote recorded');
+            responseStatus.textContent =
+              `Quote ${data.accepted_quote_id} has already been accepted. Contact Anna if the order is missing.`;
+          } else if (data.blocked) {
+            setState('Closed', 'closed');
+            setText('quote-response-preview', 'Responses closed');
+            responseStatus.textContent = 'This quote or request is closed.';
+          } else {
+            setState('Awaiting response', 'pending');
+            setText('quote-response-preview', 'Awaiting client response');
+            responseStatus.textContent = signedIn.role === 'anna' ?
+              'Waiting for the client to respond.' :
+              'You can send a modification request or accept this quote.';
+          }
+        } catch (error) {
+          responseStatus.textContent = error.message;
+          historyStatus.textContent = 'Could not load negotiation history.';
+          setState('Status unavailable', 'pending');
+          setText('quote-history-preview', 'Unable to load history');
+          setText('quote-response-preview', 'Unable to load status');
+        }
+        stateLoading = false;
+        document.querySelector('#refresh-response').disabled = false;
+        document.querySelector('#refresh-history').disabled = false;
+        updateResponseControls();
       }
-      actionPending = true;
-      updateResponseControls();
-      responseResult.textContent = 'Saving your message...';
-      try {
-        await responseJSON(await fetch(`/api/quotes/${encodeURIComponent(quoteId)}/messages`, {
-          method: 'POST',
-          headers: { 'X-Requested-With': 'quote-page' },
-          body: new URLSearchParams({ message })
-        }));
-        messageInput.value = '';
-        responseResult.textContent = 'Your message has been saved. It does not change the quoted price.';
-      } catch (error) {
-        responseResult.textContent = `${error.message} Check the history before sending the same message again.`;
-      } finally {
-        actionPending = false;
-        await loadCustomerState();
-      }
-    });
 
-    acceptButton.addEventListener('click', async () => {
-      if (!canRespond || actionPending || !confirmation.checked) return;
-      actionPending = true;
-      updateResponseControls();
-      responseResult.textContent = 'Accepting the quote...';
-      try {
-        const data = await responseJSON(await fetch(`/api/quotes/${encodeURIComponent(quoteId)}/accept`, {
-          method: 'POST',
-          headers: { 'X-Requested-With': 'quote-page' },
-          body: new URLSearchParams({ confirmed: 'yes' })
-        }));
-        responseResult.textContent = `${data.message} Order ID: ${data.order_id}.`;
-        confirmation.checked = false;
-        await loadQuote();
-      } catch (error) {
-        responseResult.textContent = error.message;
-      } finally {
-        actionPending = false;
-        await loadCustomerState();
-      }
-    });
+      confirmation.addEventListener('change', updateResponseControls);
+      document.querySelector('#refresh-response').addEventListener('click', () => {
+        if (!actionPending && !quoteLoading)
+          loadCustomerState();
+      });
 
-    loadQuote();
-  })().catch(error => console.error(error));
-</script></body></html>
+      messageForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!canRespond || actionPending)
+          return;
+        const message = messageInput.value.trim();
+        if (!message || message.length > 5000) {
+          responseResult.textContent = 'Enter a message between 1 and 5000 characters.';
+          return;
+        }
+        actionPending = true;
+        updateResponseControls();
+        responseResult.textContent = 'Saving your message...';
+        try {
+          await responseJSON(await fetch(
+            `/api/quotes/${encodeURIComponent(quoteId)}/messages`,
+            {method: 'POST', headers: {'X-Requested-With': 'quote-page'}, body: new URLSearchParams({message})}));
+          messageInput.value = '';
+          responseResult.textContent = 'Your message has been saved. It does not change the quoted price.';
+        } catch (error) {
+          responseResult.textContent =
+            `${error.message} Check the history before sending the same message again.`;
+        } finally {
+          actionPending = false;
+          await loadCustomerState();
+        }
+      });
+
+      // Ask the server to accept the quote and show the resulting order link.
+      acceptButton.addEventListener('click', async () => {
+        if (!canRespond || actionPending || !confirmation.checked)
+          return;
+        actionPending = true;
+        updateResponseControls();
+        responseResult.textContent = 'Accepting the quote...';
+        try {
+          const data = await responseJSON(await fetch(`/api/quotes/${encodeURIComponent(quoteId)}/accept`, {
+            method: 'POST',
+            headers: {'X-Requested-With': 'quote-page'},
+            body: new URLSearchParams({confirmed: 'yes'})
+          }));
+          responseResult.textContent = `${data.message} Order ID: ${data.order_id}.`;
+          confirmation.checked = false;
+          await loadQuote();
+        } catch (error) {
+          responseResult.textContent = error.message;
+        } finally {
+          actionPending = false;
+          await loadCustomerState();
+        }
+      });
+
+      loadQuote();
+    })()
+      .catch(error => console.error(error));
+  </script>
+</body>
+
+</html>

@@ -53,6 +53,7 @@ textarea { width: 100%; resize: vertical; }
 .status-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .status-pill[data-state=scheduled] { background: #f9edce; color: #825f1a; }
 .status-pill[data-state=canceled] { background: #f1e4df; color: #824e40; }
+/* Cards that open the installation and billing dialogs. */
 .section-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .section-card { text-align: left; color: var(--ink); background: #fffefb; border: 1px solid var(--line); border-radius: 15px; padding: 26px; min-height: 270px; display: flex; flex-direction: column; align-items: stretch; font-weight: 400; transition: transform .15s, box-shadow .15s; }
 .section-card:hover:not(:disabled) { background: #fffefb; transform: translateY(-3px); box-shadow: 0 10px 28px #203b3610; border-color: #a6b7a7; }
@@ -73,6 +74,7 @@ dialog { width: min(680px, calc(100% - 32px)); max-height: calc(100dvh - 48px); 
 dialog.wide { width: min(1040px, calc(100% - 32px)); }
 dialog::backdrop { background: #142b2866; backdrop-filter: blur(4px); }
 body.modal-open { overflow: hidden; }
+/* Dialog headings, forms, and tables. */
 .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 28px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fffefb; z-index: 1; }
 .dialog-header .eyebrow { margin-bottom: 6px; }
 .close-dialog { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; padding: 0; font-size: 25px; font-weight: 400; color: var(--ink); background: #edf1e8; border-radius: 50%; }

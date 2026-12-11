@@ -1,19 +1,70 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create account · Flooring</title><link rel="stylesheet" href="/account.css"></head>
-<body class="account-page"><main class="account-card account-form"><h1>Create your account</h1><p>New customers can submit projects and track their installation.</p><form id="register-form">
-<label for="first-name">First name</label><input id="first-name" name="first_name" maxlength="80" autocomplete="given-name" required>
-<label for="last-name">Last name</label><input id="last-name" name="last_name" maxlength="80" autocomplete="family-name" required>
-<label for="address">Address</label><input id="address" name="address" maxlength="255" autocomplete="street-address" required>
-<label for="phone">Phone</label><input id="phone" name="phone_number" type="tel" maxlength="32" autocomplete="tel" required>
-<label for="email">Email</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
-<label for="username">Username</label><input id="username" name="username" minlength="3" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,63}" autocomplete="username" required>
-<p class="hint">3–64 letters, digits, dots, underscores or hyphens.</p>
-<label for="password">Password</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
-<label for="confirm-password">Repeat password</label><input id="confirm-password" name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
-<p class="hint">Use 12–128 characters. No payment card details are collected here.</p><button type="submit">Create account</button></form>
-<p id="status" role="status"></p><p>Already have an account? <a href="/login.html">Sign in</a></p></main>
-<script>
-const form=document.querySelector('#register-form'),status=document.querySelector('#status');
-form.addEventListener('submit',async event=>{event.preventDefault();if(form.elements.namedItem('password').value!==form.elements.namedItem('confirm_password').value){status.textContent='Passwords must match.';return;}const button=form.querySelector('button');button.disabled=true;status.textContent='Creating account...';try{
- const response=await fetch('/api/auth/register',{method:'POST',headers:{'X-Requested-With':'auth-page'},body:new URLSearchParams(new FormData(form))});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not register.');location.assign('/login.html?registered=1');
-}catch(error){status.textContent=error.message;button.disabled=false;}});
-</script></body></html>
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Create account · Flooring</title>
+  <link rel="stylesheet" href="/account.css">
+</head>
+
+<body class="account-page">
+  <main class="account-card account-form">
+    <h1>Create your account</h1>
+    <p>New customers can submit projects and track their installation.</p>
+    <form id="register-form">
+      <label for="first-name">First name</label><input id="first-name" name="first_name" maxlength="80"
+        autocomplete="given-name" required>
+      <label for="last-name">Last name</label><input id="last-name" name="last_name" maxlength="80"
+        autocomplete="family-name" required>
+      <label for="address">Address</label><input id="address" name="address" maxlength="255"
+        autocomplete="street-address" required>
+      <label for="phone">Phone</label><input id="phone" name="phone_number" type="tel" maxlength="32"
+        autocomplete="tel" required>
+      <label for="email">Email</label><input id="email" name="email" type="email" maxlength="254"
+        autocomplete="email" required>
+      <label for="username">Username</label><input id="username" name="username" minlength="3" maxlength="64"
+        pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,63}" autocomplete="username" required>
+      <p class="hint">3–64 letters, digits, dots, underscores or hyphens.</p>
+      <label for="password">Password</label><input id="password" name="password" type="password"
+        minlength="12" maxlength="128" autocomplete="new-password" required>
+      <label for="confirm-password">Repeat password</label><input id="confirm-password"
+        name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password"
+        required>
+      <p class="hint">Use 12–128 characters. No payment card details are collected here.</p><button
+        type="submit">Create account</button>
+    </form>
+    <p id="status" role="status"></p>
+    <p>Already have an account? <a href="/login.html">Sign in</a></p>
+  </main>
+  <script>
+    // Check that the entries match before sending the registration form.
+    const form = document.querySelector('#register-form'), status = document.querySelector('#status');
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.elements.namedItem('password').value !== form.elements.namedItem('confirm_password').value) {
+        status.textContent = 'Passwords must match.';
+        return;
+      }
+      const button = form.querySelector('button');
+      button.disabled = true;
+      status.textContent = 'Creating account...';
+      try {
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: {'X-Requested-With': 'auth-page'},
+          body: new URLSearchParams(new FormData(form))
+        });
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || 'Could not register.');
+        location.assign('/login.html?registered=1');
+      } catch (error) {
+        status.textContent = error.message;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+
+</html>
