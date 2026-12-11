@@ -1,3 +1,67 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Request details</title><link rel="stylesheet" href="/account.css"><script src="/auth.js"></script></head><body class="account-page"><main><h1>Project request</h1><p id="status" role="status">Loading...</p><section id="summary" class="account-card" hidden></section><div id="rooms"></div></main><script>
-(async()=>{const user=await Auth.require();if(!user)return;const status=document.querySelector('#status'),id=new URLSearchParams(location.search).get('id');if(!/^[1-9]\d*$/.test(id||'')){status.textContent='Invalid request ID.';return;}try{const response=await fetch(`/api/project-requests/${encodeURIComponent(id)}`);const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load request.');const request=data[0];if(!request)throw new Error('No rooms recorded.');const summary=document.querySelector('#summary');summary.hidden=false;for(const [label,value] of [['Request',id],['Address',request.service_address],['Preferred start',String(request.preferred_start_date).slice(0,10)],['Budget',request.proposed_budget]]){const p=document.createElement('p');p.textContent=`${label}: ${value}`;summary.append(p);}for(const room of data){const card=document.createElement('section');card.className='account-card';const h=document.createElement('h2');h.textContent=room.room_name;const p=document.createElement('p');p.textContent=`${room.product_name} · ${room.area_sqft} ft² · Removal: ${Number(room.removal_required)?'Yes':'No'}`;card.append(h,p);document.querySelector('#rooms').append(card);}status.textContent='';}catch(e){status.textContent=e.message;}})();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Request details</title>
+  <link rel="stylesheet" href="/account.css">
+  <script src="/auth.js"></script>
+</head>
+
+<body class="account-page">
+  <main>
+    <h1>Project request</h1>
+    <p id="status" role="status">Loading...</p>
+    <section id="summary" class="account-card" hidden></section>
+    <div id="rooms"></div>
+  </main>
+  <script>
+    // Use the request ID from the URL to render the request summary and rooms.
+    (async () => {
+      const user = await Auth.require();
+      if (!user)
+        return;
+      const status = document.querySelector('#status'), id = new URLSearchParams(location.search).get('id');
+      if (!/^[1-9]\d*$/.test(id || '')) {
+        status.textContent = 'Invalid request ID.';
+        return;
+      }
+      try {
+        const response = await fetch(`/api/project-requests/${encodeURIComponent(id)}`);
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || 'Could not load request.');
+        const request = data[0];
+        if (!request)
+          throw new Error('No rooms recorded.');
+        const summary = document.querySelector('#summary');
+        summary.hidden = false;
+        for (const [label, value] of [
+               ['Request', id], ['Address', request.service_address],
+               ['Preferred start', String(request.preferred_start_date).slice(0, 10)],
+               ['Budget', request.proposed_budget]]) {
+          const p = document.createElement('p');
+          p.textContent = `${label}: ${value}`;
+          summary.append(p);
+        }
+        for (const room of data) {
+          const card = document.createElement('section');
+          card.className = 'account-card';
+          const h = document.createElement('h2');
+          h.textContent = room.room_name;
+          const p = document.createElement('p');
+          p.textContent = `${room.product_name} · ${room.area_sqft} ft² · Removal: ${
+            Number(room.removal_required) ? 'Yes' : 'No'}`;
+          card.append(h, p);
+          document.querySelector('#rooms').append(card);
+        }
+        status.textContent = '';
+      } catch (e) {
+        status.textContent = e.message;
+      }
+    })();
+  </script>
+</body>
+
+</html>

@@ -79,46 +79,51 @@
 </template>
 
   <script>
-(async () => {
-  const signedIn = await Auth.require("client");
-  if (!signedIn) return;
+    (async () => {
+      const signedIn = await Auth.require("client");
+      if (!signedIn)
+        return;
 
-    async function initialize() {
-      const status = document.querySelector('#status');
+      // Load the catalog first so each added room can choose from the same products.
+      async function initialize() {
+        const status = document.querySelector('#status');
 
-      try {
-        const response = await fetch('/api/products');
-        if (!response.ok) throw new Error('Could not load products.');
-        const products = await response.json();
+        try {
+          const response = await fetch('/api/products');
+          if (!response.ok)
+            throw new Error('Could not load products.');
+          const products = await response.json();
 
-        if (products.length === 0) {
-          status.textContent = 'Add a product before creating a request.';
-          return;
-        }
-
-        function addRoom() {
-          const room = document.querySelector('#room-template').content.cloneNode(true);
-          const select = room.querySelector('select[name="product_id"]');
-
-          for (const product of products) {
-            select.add(new Option(product.product_name, product.product_id));
+          if (products.length === 0) {
+            status.textContent = 'Add a product before creating a request.';
+            return;
           }
 
-          document.querySelector('#rooms').append(room);
+          // Clone the room template. Repeated field names let the server group values by room.
+          function addRoom() {
+            const room = document.querySelector('#room-template').content.cloneNode(true);
+            const select = room.querySelector('select[name="product_id"]');
+
+            for (const product of products) {
+              select.add(new Option(product.product_name, product.product_id));
+            }
+
+            document.querySelector('#rooms').append(room);
+          }
+
+          addRoom();
+          const addButton = document.querySelector('#add-room');
+          addButton.addEventListener('click', addRoom);
+          addButton.disabled = false;
+          document.querySelector('#submit-request').disabled = false;
+        } catch {
+          status.textContent = 'Could not load products. Please refresh and try again.';
         }
-
-        addRoom();
-        const addButton = document.querySelector('#add-room');
-        addButton.addEventListener('click', addRoom);
-        addButton.disabled = false;
-        document.querySelector('#submit-request').disabled = false;
-      } catch {
-        status.textContent = 'Could not load products. Please refresh and try again.';
       }
-    }
 
-    initialize();
-  })().catch(error => console.error(error));
-</script>
+      initialize();
+    })()
+      .catch(error => console.error(error));
+  </script>
 </body>
 </html>
