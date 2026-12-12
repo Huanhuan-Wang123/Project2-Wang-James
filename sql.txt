@@ -32,10 +32,27 @@ GROUP BY c.client_id, c.first_name, c.last_name
 HAVING COUNT(*) >= 3;
 
 -- 3. This Month's Flooring Sales
--- Use the selected month and year of acceptance. Show client, project,
--- acceptance date, quoted amount, and scheduled installation date.
--- See lib/dashboard.js: quote list. See app.js: POST /api/quotes/:quoteId/accept.
--- Dashboard report pending.
+-- List all accepted flooring quotes for a specified month and year.
+-- Parameters: month, year.
+
+SELECT
+    c.first_name,
+    c.last_name,
+    pr.request_id,
+    pr.service_address,
+    q.accepted_at,
+    q.total_quoted_price,
+    o.scheduled_start_at
+FROM quotes AS q
+JOIN project_requests AS pr
+    ON q.request_id = pr.request_id
+JOIN clients AS c
+    ON pr.client_id = c.client_id
+JOIN installation_orders AS o
+    ON q.quote_id = o.accepted_quote_id
+WHERE MONTH(q.accepted_at) = ?
+    AND YEAR(q.accepted_at) = ?
+ORDER BY q.accepted_at DESC;
 
 -- 4. Registered but Inactive Clients
 -- Include registered clients who have never submitted a flooring request.

@@ -20,6 +20,25 @@
 
     <!-- The script adds the dashboard tables here. -->
     <div id="sections"></div>
+
+    <!-- Query 3 — moved into Anna's reports after Window Shoppers. -->
+    <details id="monthly-sales" class="account-card" hidden open>
+      <summary>This Month’s Flooring Sales</summary>
+      <form class="sales-filters">
+        <label>Month and year
+          <input type="month" name="period" min="1000-01" max="9999-12" required>
+        </label>
+        <label hidden>Month
+          <select name="month" disabled required></select>
+        </label>
+        <label hidden>Year
+          <input type="number" name="year" min="1000" max="9999" disabled required>
+        </label>
+        <button type="submit">View Sales</button>
+      </form>
+      <p role="status"></p>
+      <div id="sales-results"></div>
+    </details>
   </main>
 
   <script>
@@ -67,38 +86,122 @@
           p.textContent = 'No records yet.';
           card.append(p);
         } else {
-          const wrap = document.createElement('div');
-          wrap.className = 'scroll';
-          const t = document.createElement('table'),
-            head = document.createElement('thead'),
-            tr = document.createElement('tr'),
-            body = document.createElement('tbody');
-
-          for (const h of headers) {
-            const th = document.createElement('th');
-            th.scope = 'col';
-            th.textContent = h;
-            tr.append(th);
-          }
-          head.append(tr);
-
-          for (const values of rows) {
-            const row = document.createElement('tr');
-            for (const value of values) {
-              const cell = document.createElement('td');
-              if (value instanceof Node) cell.append(value);
-              else cell.textContent = value ?? '—';
-              row.append(cell);
-            }
-            body.append(row);
-          }
-
-          t.append(head, body);
-          wrap.append(t);
-          card.append(wrap);
+          card.append(resultsTable(headers, rows));
         }
 
         sections.append(card);
+      }
+
+      function resultsTable(headers, rows) {
+        const wrap = document.createElement('div');
+        wrap.className = 'scroll';
+        const t = document.createElement('table'),
+          head = document.createElement('thead'),
+          tr = document.createElement('tr'),
+          body = document.createElement('tbody');
+        for (const h of headers) {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = h;
+          tr.append(th);
+        }
+        head.append(tr);
+        for (const values of rows) {
+          const row = document.createElement('tr');
+          for (const value of values) {
+            const cell = document.createElement('td');
+            if (value instanceof Node) cell.append(value);
+            else cell.textContent = value ?? '—';
+            row.append(cell);
+          }
+          body.append(row);
+        }
+        t.append(head, body);
+        wrap.append(t);
+        return wrap;
+      }
+      // #endregion
+
+      // #region Query 3 — Monthly sales filters and results
+      const salesCard = document.querySelector('#monthly-sales');
+      const salesForm = salesCard.querySelector('form');
+      const { period, month, year } = salesForm.elements;
+      const nativeMonth = period.type === 'month';
+
+      if (staff) {
+        const today = new Date();
+        if (nativeMonth) {
+          period.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+        } else {
+          // Browsers without a month picker treat type="month" as plain text.
+          period.disabled = true;
+          period.parentElement.hidden = true;
+          for (const field of [month, year]) {
+            field.disabled = false;
+            field.parentElement.hidden = false;
+          }
+          for (let i = 0; i < 12; i++) {
+            const name = new Date(2000, i, 1).toLocaleString('en-US', { month: 'long' });
+            month.add(new Option(name, i + 1));
+          }
+          month.value = today.getMonth() + 1;
+          year.value = today.getFullYear();
+        }
+
+        salesForm.addEventListener('submit', event => {
+          event.preventDefault();
+          loadSales();
+        });
+      }
+
+      // Only the latest selection should update the table, even on a slow connection.
+      let salesRequest;
+      async function loadSales() {
+        const [y, m] = nativeMonth ? period.value.split('-') : [year.value, month.value];
+        const message = salesCard.querySelector('[role="status"]');
+        const results = salesCard.querySelector('#sales-results');
+        salesRequest?.abort();
+        salesRequest = new AbortController();
+        results.replaceChildren();
+        if (!salesForm.checkValidity()) {
+          message.textContent = 'Choose a valid month and year.';
+          return;
+        }
+
+        const params = new URLSearchParams({ month: m, year: y });
+        const selected = new Date(Number(y), Number(m) - 1, 1)
+          .toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        message.textContent = `Loading sales for ${selected}…`;
+
+        try {
+          const response = await fetch(`/api/anna/reports/monthly-sales?${params}`, {
+            cache: 'no-store',
+            signal: salesRequest.signal
+          });
+          const report = await response.json();
+          if (!response.ok) throw new Error(report.error || 'Could not load monthly sales.');
+
+          const rows = report.sales.map(sale => [
+            `${sale.first_name} ${sale.last_name}`,
+            link('anna-request', sale.request_id, `Request ${sale.request_id}`),
+            sale.service_address,
+            sale.accepted_at,
+            money(sale.total_quoted_price),
+            sale.scheduled_start_at
+          ]);
+
+          message.textContent = rows.length
+            ? `${rows.length} ${rows.length === 1 ? 'quote' : 'quotes'} accepted in ${selected}.`
+            : `No quotes were accepted in ${selected}.`;
+          if (rows.length) {
+            results.append(resultsTable(
+              ['Client', 'Project', 'Address', 'Accepted', 'Quoted amount', 'Installation start'],
+              rows
+            ));
+          }
+        } catch (error) {
+          if (error.name !== 'AbortError') message.textContent = error.message;
+        }
       }
       // #endregion
 
@@ -226,7 +329,13 @@
 
             table('Window Shoppers', ['ID', 'Name', 'Requests'], rows);
           }
-          // Query 3 — This Month's Flooring Sales (pending)
+
+          // Query 3 — This Month's Flooring Sales
+          if (staff) {
+            sections.append(salesCard);
+            salesCard.hidden = false;
+            loadSales();
+          }
 
           // #region Query 4 — Registered but Inactive Clients
           if (staff) {

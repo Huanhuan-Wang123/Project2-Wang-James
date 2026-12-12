@@ -24,3 +24,25 @@
 .account-page [role="status"] {white-space:pre-wrap;}
 [hidden] {display:none!important;}
 :focus-visible {outline:3px solid #7c9b87;outline-offset:3px;}
+
+/* Query 3 — keep the native month picker and fallback controls aligned. */
+.sales-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: 16px;
+}
+.account-page .sales-filters label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  max-width: 100%;
+}
+.sales-filters select {
+  padding: 11px;
+  border: 1px solid #bbc9c1;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}
