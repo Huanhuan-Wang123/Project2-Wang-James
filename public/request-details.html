@@ -50,6 +50,11 @@
           p.textContent = `${label}: ${value}`;
           summary.append(p);
         }
+        if (request.rejection_reason) {
+          const reason = document.createElement('p');
+          reason.textContent = `Reason from Anna: ${request.rejection_reason}`;
+          summary.append(reason);
+        }
         for (const room of data) {
           const card = document.createElement('section');
           card.className = 'account-card';

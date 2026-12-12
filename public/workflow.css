@@ -20,6 +20,7 @@
 .request-lookup {margin:0 0 24px;}
 .request-lookup #lookup {flex-wrap:wrap;}
 .request-lookup label {font-size:13px;font-weight:600;display:grid;gap:7px;}
+#reject-reason {display:block;margin-top:12px;}
 .request-lookup input {width:120px;}
 .summary-list {display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,1.4fr);margin:0;}
 .summary-list dt,.summary-list dd {margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;}

@@ -72,6 +72,7 @@ ORDER BY c.client_id;
 -- Part 2, registration and account access: lib/auth.js,
 -- scripts/setup-accounts.js, and scripts/reset-password.js.
 -- Part 2, flooring catalog and project requests: app.js product and request routes.
+-- Part 2, request status, cancellation, and rejection: lib/request-status.js and app.js.
 -- Part 2, quotes and negotiation history: app.js quote routes and quoteDecisionState.
 -- Part 2, order creation and installation: app.js quote acceptance and order routes.
 -- Part 2, billing, revisions, disputes, and settlement: app.js bill and payment routes.
