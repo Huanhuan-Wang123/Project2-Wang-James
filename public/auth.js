@@ -57,7 +57,7 @@ window.Auth = (() => {
       });
       nav.append(home, name, logout, feedback);
       document.body.prepend(nav);
-      // Existing project/quote forms submit normally; intercept them to keep feedback and navigation on the page.
+      // Handle POST forms that have no page-specific submit handler.
       document.addEventListener('submit', async event => {
         const form = event.target;
         if (
@@ -65,7 +65,10 @@ window.Auth = (() => {
           form.method.toLowerCase() !== 'post')
           return;
         event.preventDefault();
-        const button = event.submitter;
+        if (form.dataset.submitting)
+          return;
+        form.dataset.submitting = 'true';
+        const button = event.submitter || form.querySelector('button[type="submit"]');
         if (button)
           button.disabled = true;
         const feedback = form.querySelector('[data-form-feedback]') || document.createElement('p');
@@ -77,6 +80,11 @@ window.Auth = (() => {
         try {
           const response =
             await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form))});
+          if (response.ok && form.dataset.successRedirect) {
+            // Keep the form locked until the dashboard replaces this history entry.
+            location.replace(form.dataset.successRedirect);
+            return;
+          }
           const json = (response.headers.get('content-type') || '').includes('application/json');
           const result = json ? await response.json() : await response.text();
           const message = json ? result.error || result.message : result;
@@ -84,10 +92,10 @@ window.Auth = (() => {
             response.ok ? `${message} Open Dashboard to view the saved record.` : message;
         } catch {
           feedback.textContent = 'Could not save. Check Dashboard before trying again.';
-        } finally {
-          if (button)
-            button.disabled = false;
         }
+        delete form.dataset.submitting;
+        if (button)
+          button.disabled = false;
       });
       return current.user;
     } catch (e) {

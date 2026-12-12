@@ -10,7 +10,7 @@
 <body>
   <h1>Project Request</h1>
 
-  <form action="/project-requests" method="post">
+  <form action="/project-requests" method="post" data-success-redirect="/dashboard.html">
     <p><label>Service address
       <input name="service_address" maxlength="255" required>
     </label></p>
@@ -29,7 +29,7 @@
       <button id="add-room" type="button" disabled>Add Room</button>
       <button id="submit-request" type="submit" disabled>Submit Request</button>
     </p>
-    <p id="status" role="status"></p>
+    <p id="status" role="status" data-form-feedback></p>
   </form>
 
   <template id="room-template">
