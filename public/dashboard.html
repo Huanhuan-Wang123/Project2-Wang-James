@@ -24,7 +24,7 @@
 
   <script>
     (async () => {
-      // Load the signed-in user and choose the staff or client view.
+      // #region Signed-in user and dashboard controls
       const user = await Auth.require();
       if (!user) return;
 
@@ -38,7 +38,9 @@
       const status = document.querySelector('#status'),
         sections = document.querySelector('#sections'),
         refresh = document.querySelector('#refresh');
+      // #endregion
 
+      // #region Shared helpers for prices, links, and collapsible tables
       const money = v => v == null
         ? '—'
         : Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -98,6 +100,7 @@
 
         sections.append(card);
       }
+      // #endregion
 
       // Rebuild the dashboard on first load and whenever the user clicks Refresh.
       async function load() {
@@ -106,12 +109,12 @@
         sections.replaceChildren();
 
         try {
-          // The API returns the records this user is allowed to see.
+          // #region Part 2 — Workspace tables from /api/dashboard
           const response = await fetch('/api/dashboard', { cache: 'no-store' });
           const d = await response.json();
           if (!response.ok) throw new Error(d.error || 'Could not load dashboard.');
 
-          // Convert each list of records into rows for the shared table renderer.
+          // Client directory (Anna only)
           if (staff)
             table(
               'Clients',
@@ -125,11 +128,16 @@
               ])
             );
 
-          const requestHeaders = ['Request', 'Address', 'Start date', 'Budget', ...(staff ? ['Client'] : [])];
+          // Group requests by status and keep the closure reason for the Quotes table.
+          const requestHeaders = [
+            'Request', 'Address', 'Start date', 'Budget',
+            ...(staff ? ['Client'] : [])
+          ];
           const requestRows = [];
           const canceledRows = [];
           const rejectedRows = [];
           const closedQuotes = new Map();
+
           for (const r of d.requests) {
             const row = [
               link(staff ? 'anna-request' : 'request-details', r.request_id, `Request ${r.request_id}`),
@@ -148,6 +156,7 @@
               requestRows.push(row);
             }
           }
+
           table('Project requests', requestHeaders, requestRows);
           if (canceledRows.length) {
             table('Canceled requests', requestHeaders, canceledRows, false);
@@ -191,7 +200,35 @@
             ])
           );
 
-          // Add Anna-only report tables here before clearing the loading message.
+          // #endregion
+
+          // #region Part 3 — Anna's dashboard reports (numbered as in sql.txt)
+
+          // Query 1 — Best Customers (pending)
+
+          // Query 2 — Window Shoppers
+          if (staff) {
+            const response = await fetch('/api/anna/reports/window-shoppers', {
+              cache: 'no-store'
+            });
+
+            const report = await response.json();
+
+            if (!response.ok) {
+              throw new Error(report.error || 'Could not load window shoppers.');
+            }
+
+            const rows = report.clients.map(client => [
+              client.client_id,
+              `${client.first_name} ${client.last_name}`,
+              client.request_count
+            ]);
+
+            table('Window Shoppers', ['ID', 'Name', 'Requests'], rows);
+          }
+          // Query 3 — This Month's Flooring Sales (pending)
+
+          // #region Query 4 — Registered but Inactive Clients
           if (staff) {
             const reportResponse = await fetch('/api/anna/reports/inactive-clients', {
               cache: 'no-store'
@@ -207,8 +244,28 @@
               `${client.first_name} ${client.last_name}`
             ]);
 
-            table('Registered but Inactive Clients', ['ID', 'Name'], rows);
+            table(
+              'Registered but Inactive Clients',
+              ['ID', 'Name'],
+              rows
+            );
           }
+          // #endregion
+
+          // Query 5 — Largest Flooring Project (pending)
+
+          // Query 6 — Most Popular Flooring Materials (pending)
+
+          // Query 7 — Material Cost Analysis (pending)
+
+          // Query 8 — Overdue Bills (pending)
+
+          // Query 9 — Problem Customers (pending)
+
+          // Query 10 — Excellent Customers (pending)
+
+          // #endregion
+
           status.textContent = '';
         } catch (e) {
           status.textContent = e.message;

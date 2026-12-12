@@ -11,7 +11,25 @@
 -- 2. Window Shoppers
 -- Include clients with at least three flooring requests and no accepted quote.
 -- See app.js: POST /project-requests and POST /api/quotes/:quoteId/accept.
--- Dashboard report pending.
+
+SELECT
+    c.client_id,
+    c.first_name,
+    c.last_name,
+    COUNT(*) AS request_count
+FROM clients AS c
+JOIN project_requests AS pr
+    ON c.client_id = pr.client_id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM quotes AS q
+    JOIN project_requests AS pr2
+        ON q.request_id = pr2.request_id
+    WHERE pr2.client_id = c.client_id
+        AND q.accepted_at IS NOT NULL
+)
+GROUP BY c.client_id, c.first_name, c.last_name
+HAVING COUNT(*) >= 3;
 
 -- 3. This Month's Flooring Sales
 -- Use the selected month and year of acceptance. Show client, project,
