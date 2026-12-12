@@ -18,13 +18,13 @@
       <div>
         <p class="eyebrow">ANNA / PROJECT REQUESTS</p>
         <h1>Project request</h1>
-        <p class="intro">From room details to a clear, itemized quote.</p>
-      </div><a class="button-link secondary" href="/dashboard.html">All Requests</a>
+        <p class="intro">Review the client’s request, prepare a quote, or explain why you’re declining the work.</p>
+      </div><a class="button-link secondary" href="/dashboard.html">Back to Dashboard</a>
     </header>
     <section class="lookup-panel request-lookup">
       <div>
         <h2>Find a request</h2>
-        <p>Open a client’s project to review rooms and prepare a quote.</p>
+        <p>Enter the request ID shown on your dashboard.</p>
       </div>
       <form id="lookup"><label>Request ID<input name="request_id" type="number" min="1" max="4294967295"
             step="1" required></label><button type="submit">View Request</button></form>
@@ -34,20 +34,19 @@
     </div>
     <section id="request-content" hidden>
       <div class="overview-panel">
-        <div><span class="status-pill">Project request</span>
+        <div><span class="status-pill" id="request-status"></span>
           <h2 id="request-heading"></h2>
           <p id="request-address"></p>
         </div>
         <div class="overview-facts">
           <div><span>Requested area</span><strong id="request-space"></strong></div>
-          <div><span>Preferred start</span><strong id="request-start"></strong></div>
+          <div><span>Preferred start date</span><strong id="request-start"></strong></div>
         </div>
         <div class="overview-money"><span>Client’s budget</span><strong id="request-budget"></strong></div>
       </div>
       <div class="order-heading">
         <div>
-          <h2>Everything for this project</h2>
-          <p>Choose a section to take a closer look.</p>
+          <h2>Request details and quotes</h2>
         </div>
       </div>
       <div class="section-grid workspace-grid"><button class="section-card" type="button"
@@ -56,7 +55,7 @@
                 <rect x="5" y="3" width="14" height="18" rx="2" />
                 <path d="M9 8h6M9 12h6M9 16h4" />
               </svg></span><span class="card-number">01</span></span><span class="card-title">Project
-            Details</span><span class="card-description">Review the address, budget, preferred dates and
+            Details</span><span class="card-description">Review the address, budget, preferred dates, and
             client notes.</span><span class="card-footer"><span id="request-info-preview">Request
               information</span><span class="card-arrow" aria-hidden="true">↗</span></span></button><button
           class="section-card" type="button" data-dialog="request-rooms-dialog"
@@ -64,7 +63,7 @@
               class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 3h18v18H3zM3 12h18M12 3v9M9 12v9" />
               </svg></span><span class="card-number">02</span></span><span class="card-title">Rooms &
-            Materials</span><span class="card-description">See each room’s dimensions, flooring choice and
+            Materials</span><span class="card-description">See each room’s dimensions, flooring choice, and
             installation preferences.</span><span class="card-footer"><span
               id="request-rooms-preview">Rooms</span><span class="card-arrow"
               aria-hidden="true">↗</span></span></button><button class="section-card" type="button"
@@ -74,23 +73,39 @@
                 <path d="M12 5v14M5 12h14" />
                 <rect x="3" y="3" width="18" height="18" rx="3" />
               </svg></span><span class="card-number">03</span></span><span class="card-title">Create
-            Quote</span><span class="card-description">Prepare line items, pricing and an installation
-            schedule.</span><span class="card-footer"><span id="builder-preview">New quote</span><span
+            Quote</span><span class="card-description">Set prices and propose installation dates.</span><span class="card-footer"><span id="builder-preview">New quote</span><span
               class="card-arrow" aria-hidden="true">↗</span></span></button><button class="section-card"
           type="button" data-dialog="request-quotes-dialog" aria-controls="request-quotes-dialog"
           aria-haspopup="dialog"><span class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24"
                 aria-hidden="true">
                 <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2" />
               </svg></span><span class="card-number">04</span></span><span class="card-title">Existing
-            Quotes</span><span class="card-description">Open previous quotes and check which quote the client
-            accepted.</span><span class="card-footer"><span id="quotes-preview">Loading quotes…</span><span
+            Quotes</span><span class="card-description">Review previous quotes and see whether the client has accepted one.</span><span class="card-footer"><span id="quotes-preview">Loading quotes…</span><span
               class="card-arrow" aria-hidden="true">↗</span></span></button></div>
+      <p>
+        <button type="button" class="secondary" data-dialog="reject-dialog"
+          aria-controls="reject-dialog" aria-haspopup="dialog" hidden>Reject Request</button>
+      </p>
     </section>
     <section id="empty-state" class="empty-state">
-      <h2>Your next project starts here</h2>
-      <p>Enter a request ID above, or choose a request from your dashboard.</p>
+      <h2>No request selected</h2>
+      <p>Select a request from your dashboard or look it up by ID above.</p>
     </section>
   </main>
+  <dialog id="reject-dialog" aria-labelledby="reject-title">
+    <header class="dialog-header">
+      <h2 id="reject-title">Reject Request</h2>
+      <button class="close-dialog" type="button" aria-label="Close rejection form">×</button>
+    </header>
+    <form id="reject-form" class="dialog-body" method="post" data-success-redirect="/dashboard.html">
+      <p id="reject-project"></p>
+      <p>Rejecting this request closes all its quotes. The client will see your explanation.</p>
+      <label for="reject-reason">Reason for rejection (required)</label>
+      <textarea id="reject-reason" name="reason" rows="4" maxlength="5000" required autofocus></textarea>
+      <p data-form-feedback role="status"></p>
+      <button type="submit">Reject Request</button>
+    </form>
+  </dialog>
   <dialog id="request-info-dialog" class="" aria-labelledby="request-info-dialog-title">
     <header class="dialog-header">
       <div>
@@ -123,31 +138,29 @@
     </header>
     <div class="dialog-body">
       <form id="quote-form" method="post" hidden>
-        <p class="helper">Prepare the price and installation schedule. Closing this window keeps your draft
-          until you leave or reload the request.</p>
+        <p class="helper">Closing this window keeps your draft. Reloading the page, switching requests, or leaving the page clears it.</p>
         <fieldset class="form-block" id="draft-fields">
           <legend>Installation schedule</legend>
           <div class="fields-grid">
-            <label>Proposed start<input name="proposed_start_date" type="datetime-local" required></label>
-            <label>Proposed end (optional)<input name="proposed_end_date" type="datetime-local"></label>
-            <label class="full">Note (optional)<textarea name="note" rows="3"></textarea></label>
+            <label>Start date and time<input name="proposed_start_date" type="datetime-local" required></label>
+            <label>End date and time (optional)<input name="proposed_end_date" type="datetime-local"></label>
+            <label class="full">Note to the client (optional)<textarea name="note" rows="3"></textarea></label>
           </div>
           <h3>Quote line items</h3>
-          <p class="helper">Enter material quantities including waste. Use Whole project for labor, other
-            charges or discounts. Enter discounts as negative amounts.</p>
+          <p class="helper">Add a line for each room’s flooring. Add separate lines for labor, other charges, and discounts.</p>
           <div id="quote-lines"></div><button id="add-quote-line" class="secondary" type="button">+ Add Line
             Item</button>
           <p id="quote-line-status" role="status"></p>
           <fieldset id="summary-costs" class="form-block">
-            <legend>Summary amounts</legend>
-            <p class="helper">Used when there are no line items. Adding a line switches the quote to itemized
-              pricing.</p>
+            <legend>Quote totals</legend>
+            <p class="helper">Enter totals here for a simple quote. Use a negative number for a discount.
+              If you add a line item, only the line items count toward the total.</p>
             <div class="fields-grid three">
               <label>Material cost ($)<input name="estimated_material_cost" type="number" min="0" step="0.01"
                   value="0" required></label>
               <label>Labor cost ($)<input name="estimated_labor_cost" type="number" min="0" step="0.01"
                   value="0" required></label>
-              <label>Other charges / discount ($)<input name="other_charges_or_discount" type="number"
+              <label>Other charges or discounts ($)<input name="other_charges_or_discount" type="number"
                   step="0.01" value="0" required></label>
             </div>
           </fieldset>
@@ -166,8 +179,8 @@
           <header class="line-header">
             <h4>Line item</h4><button class="remove-line" type="button">Remove</button>
           </header>
-          <div class="line-fields"><label class="span2">Room / Area
-              <select name="room_id" aria-label="Room / Area" required>
+          <div class="line-fields"><label class="span2">Room or area
+              <select name="room_id" aria-label="Room or area" required>
                 <option value="">Choose a room</option>
               </select>
             </label><label class="span2">Type
@@ -176,23 +189,35 @@
                 <option value="removal">Floor removal</option>
                 <option value="labor">Installation labor</option>
                 <option value="underlayment">Underlayment</option>
-                <option value="trim_baseboard">Trim / baseboard</option>
+                <option value="trim_baseboard">Trim and baseboards</option>
                 <option value="stairs">Stairs</option>
                 <option value="delivery">Delivery</option>
                 <option value="other_charge">Other charge</option>
                 <option value="discount">Discount</option>
               </select>
-            </label><label class="span2">Product
-              <select name="product_id" aria-label="Product">
-                <option value="">—</option>
+            </label>
+            <label class="span2 material-field">Product
+              <select name="product_id">
+                <option value="">Choose a product</option>
               </select>
-            </label><label class="">Quantity (including waste)<input name="quantity" aria-label="Quantity"
-                type="number" min="0.001" step="0.001"></label><label class="">Unit<input name="quantity_unit"
-                aria-label="Unit" maxlength="30"></label><label class="">Unit price ($)<input
-                name="unit_price" aria-label="Unit price" type="number" min="0" step="0.0001"></label><label
-              class="">Waste (%)<input name="waste_percent" aria-label="Waste percentage" type="number"
-                min="0" max="100" step="0.01"></label><label class="">Amount ($)<input name="line_amount"
-                aria-label="Line amount" type="number" step="0.01"></label></div>
+            </label>
+            <label class="material-field">Unit
+              <input name="quantity_unit" maxlength="30">
+            </label>
+            <label class="material-field">Waste (%)
+              <input name="waste_percent" type="number" min="0" max="100" step="0.01" placeholder="0">
+            </label>
+            <label class="material-field">Total quantity
+              <input name="quantity" type="number" min="0.001" max="999999999.999" step="0.001">
+            </label>
+            <label class="material-field">Unit price ($)
+              <input name="unit_price" type="number" min="0" step="0.0001">
+            </label>
+            <label class="span2">Amount ($)
+              <input name="line_amount" type="number" step="0.01">
+            </label>
+          </div>
+          <p class="helper line-help" role="status"></p>
         </article>
       </template>
     </div>
@@ -206,7 +231,7 @@
     </header>
     <div class="dialog-body">
       <div class="inline-actions">
-        <p class="helper">Quotes for this request only.</p><button id="refresh-quotes" class="secondary"
+        <p class="helper">Select a quote to view its line items and negotiation history.</p><button id="refresh-quotes" class="secondary"
           type="button">Refresh Quotes</button>
       </div>
       <p id="quotes-status" role="status"></p>
@@ -216,7 +241,7 @@
             <tr>
               <th>Quote</th>
               <th>Total</th>
-              <th>Acceptance</th>
+              <th>Status</th>
               <th>Details</th>
             </tr>
           </thead>
@@ -234,6 +259,7 @@
       const form = document.querySelector('#lookup');
       const status = document.querySelector('#status');
       const details = document.querySelector('#details');
+      const rejectForm = document.querySelector('#reject-form');
       const quoteForm = document.querySelector('#quote-form');
       const quoteLines = document.querySelector('#quote-lines');
       const quoteLineTemplate = document.querySelector('#quote-line-template');
@@ -278,7 +304,7 @@
         }
         document.querySelector('#draft-total').textContent = formatMoney(cents / 100);
         document.querySelector('#builder-preview').textContent =
-          quoteSaved ? 'Quote saved' : (rows.length ? `${rows.length} draft line items` : 'New quote');
+          quoteSaved ? 'Quote saved' : (rows.length ? `Draft · ${rows.length} ${rows.length === 1 ? 'item' : 'items'}` : 'New quote');
       }
       quoteForm.addEventListener('input', updateDraft);
       quoteForm.addEventListener('change', updateDraft);
@@ -351,7 +377,7 @@
         const start = quoteForm.elements.proposed_start_date.value,
               end = quoteForm.elements.proposed_end_date.value;
         if (end && end < start) {
-          saveStatus.textContent = 'The proposed end must be on or after the proposed start.';
+          saveStatus.textContent = 'The installation must end at or after the start time.';
           saveStatus.dataset.tone = 'error';
           return;
         }
@@ -393,7 +419,7 @@
           uncertain ||= error instanceof TypeError;
           saveStatus.dataset.tone = 'error';
           saveStatus.textContent = `${error.message}${
-            uncertain ? ' Check Existing Quotes before trying again; the save result could not be confirmed.' :
+            uncertain ? ' Check Existing Quotes before trying again to avoid saving a duplicate.' :
                         ''}`;
         } finally {
           quoteSaving = false;
@@ -437,66 +463,127 @@
             productSelect.add(new Option(product.product_name, product.product_id));
           }
 
+          const quantity = field('quantity');
+          const waste = field('waste_percent');
+          const unit = field('quantity_unit');
+          const amount = field('line_amount');
+          const help = row.querySelector('.line-help');
+          const formatArea = value => value.toLocaleString('en-US', {maximumFractionDigits: 3});
+
           function updateAmount() {
             if (typeSelect.value !== 'material')
               return;
-            const quantity = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(field('quantity').value);
+            const enteredQuantity = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(quantity.value);
             const price = /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(field('unit_price').value);
-            if (!quantity || !price) {
-              field('line_amount').value = '';
+            if (!enteredQuantity || !price) {
+              amount.value = '';
               return;
             }
-            const qty = BigInt(quantity[1] + (quantity[2] || '').padEnd(3, '0'));
+            const qty = BigInt(enteredQuantity[1] + (enteredQuantity[2] || '').padEnd(3, '0'));
             const unitPrice = BigInt(price[1] + (price[2] || '').padEnd(4, '0'));
             const cents = (qty * unitPrice + 50000n) / 100000n;
-            field('line_amount').value = `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+            amount.value = `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+          }
+
+          // Always start from the room area so repeated edits never compound waste.
+          function calculateQuantity() {
+            const room = requestRooms.find(item => String(item.room_id) === roomSelect.value);
+            const squareFeet = /^(sqft|ft2|ft²|squarefeet|squarefoot)$/i.test(unit.value.replace(/[.\s]/g, ''));
+            if (!room || !productSelect.value) {
+              quantity.value = '';
+              help.textContent = 'Choose a room and product to estimate the flooring needed.';
+            } else if (!waste.validity.valid) {
+              if (squareFeet) quantity.value = '';
+              help.textContent = 'Enter a waste allowance from 0 to 100% with up to two decimal places.';
+            } else {
+              const area = Number(room.area_sqft);
+              // Match the database precision of 0.001 sq. ft. and 0.01 percent.
+              const areaThousandths = Math.round(area * 1000);
+              const basisPoints = Math.round(Number(waste.value) * 100);
+              const extraThousandths = Math.round(areaThousandths * basisPoints / 10000);
+              const extraArea = extraThousandths / 1000;
+              const total = (areaThousandths + extraThousandths) / 1000;
+              const breakdown = `${formatArea(area)} sq. ft. + ${formatArea(extraArea)} sq. ft. for waste = ${formatArea(total)} sq. ft.`;
+              if (squareFeet) {
+                quantity.value = String(total);
+                help.textContent = breakdown + ' You can adjust the total quantity.';
+              } else {
+                help.textContent = breakdown + ' Enter the total quantity in the selected unit, including waste.';
+              }
+            }
+            updateAmount();
           }
 
           function updateProduct() {
             const product = products.find(item => String(item.product_id) === productSelect.value);
-            field('quantity_unit').value = product?.pricing_unit ?? '';
+            unit.value = product?.pricing_unit ?? '';
             field('unit_price').value = product?.unit_price ?? '';
-            updateAmount();
+            quantity.value = '';
+            calculateQuantity();
           }
 
           function useRoomProduct() {
-            if (typeSelect.value !== 'material')
-              return;
+            if (typeSelect.value !== 'material') return;
             const room = requestRooms.find(item => String(item.room_id) === roomSelect.value);
-            if (room) {
-              productSelect.value = String(room.product_id);
-              updateProduct();
+            productSelect.value = room ? String(room.product_id) : '';
+            updateProduct();
+          }
+
+          function showChargeHint() {
+            const discount = typeSelect.value === 'discount';
+            const invalidSign = discount ? amount.valueAsNumber > 0 : amount.valueAsNumber < 0;
+            help.dataset.tone = invalidSign ? 'error' : '';
+            if (invalidSign) {
+              help.textContent = discount ? 'Enter a negative amount for a discount.' : 'Enter a positive amount for a charge.';
+              return;
             }
+            help.textContent = discount
+              ? 'Enter a discount as a negative amount, such as -50 for $50 off.'
+              : 'Enter the full charge as a positive amount. Choose a room or select Whole project.';
           }
 
           function updateType() {
             const material = typeSelect.value === 'material';
+            // Keep the hidden fields enabled so each submitted column has one value per line.
+            for (const label of row.querySelectorAll('.material-field')) label.hidden = !material;
             roomSelect.required = material;
             roomSelect.options[0].textContent = material ? 'Choose a room' : 'Whole project';
             productSelect.required = material;
             for (const name of ['quantity', 'quantity_unit', 'unit_price']) {
               field(name).required = material;
             }
-            field('line_amount').readOnly = material;
-            field('line_amount').required = !material;
-            field('line_amount').value = '';
+            amount.readOnly = material;
+            amount.required = !material;
+            amount.value = '';
+            amount.min = typeSelect.value === 'discount' ? '' : '0';
+            amount.max = typeSelect.value === 'discount' ? '0' : '';
+            delete help.dataset.tone;
             if (material) {
               useRoomProduct();
-              updateAmount();
             } else {
               roomSelect.value = '';
               productSelect.value = '';
               for (const name of ['quantity', 'quantity_unit', 'unit_price', 'waste_percent']) {
                 field(name).value = '';
               }
+              showChargeHint();
             }
-            // Keep every field enabled so repeated form values stay aligned by row.
           }
 
           productSelect.addEventListener('change', updateProduct);
           roomSelect.addEventListener('change', useRoomProduct);
           typeSelect.addEventListener('change', updateType);
-          field('quantity').addEventListener('input', updateAmount);
+          waste.addEventListener('input', calculateQuantity);
+          unit.addEventListener('change', () => {
+            quantity.value = '';
+            calculateQuantity();
+            updateDraft();
+          });
+          quantity.addEventListener('input', () => {
+            help.textContent = 'Using your entered quantity, including waste. Changing the waste percentage recalculates the area.';
+            updateAmount();
+          });
+          amount.addEventListener('input', showChargeHint);
           field('unit_price').addEventListener('input', updateAmount);
           row.querySelector('.remove-line').addEventListener('click', () => {
             row.remove();
@@ -545,13 +632,13 @@
         button.disabled = true;
         details.replaceChildren();
         quoteForm.hidden = true;
-        status.textContent = 'Loading...';
+        status.textContent = 'Loading request…';
 
         try {
           const response = await fetch(`/api/project-requests/${requestId}`);
 
           if (response.status === 404) {
-            status.textContent = 'Project request not found.';
+            status.textContent = 'No request found. Check the request ID and try again.';
             return;
           }
           if (!response.ok)
@@ -567,11 +654,14 @@
           summary.className = 'summary-list';
 
           addDetail(summary, 'Request ID', request.request_id);
+          addDetail(summary, 'Status', request.request_status);
+          if (request.rejection_reason)
+            addDetail(summary, 'Reason for rejection', request.rejection_reason);
           addDetail(summary, 'Client ID', request.client_id);
           addDetail(summary, 'Service address', request.service_address);
           addDetail(summary, 'Preferred start date', dateOnly(request.preferred_start_date));
           addDetail(summary, 'Preferred end date', dateOnly(request.preferred_end_date));
-          addDetail(summary, 'Budget ($)', request.proposed_budget);
+          addDetail(summary, 'Client’s budget', formatMoney(request.proposed_budget));
           addDetail(summary, 'Total requested area (sq. ft.)', request.total_requested_area_sqft);
           addDetail(summary, 'Notes', request.notes);
           details.append(summary);
@@ -592,34 +682,44 @@
             addDetail(fields, 'Area (sq. ft.)', room.area_sqft);
             addDetail(fields, 'Flooring product', room.product_name);
             addDetail(fields, 'Catalog price', `$${room.unit_price} / ${room.pricing_unit}`);
-            addDetail(fields, 'Current floor type', room.current_floor_type);
-            addDetail(fields, 'Remove existing flooring?', Number(room.removal_required) ? 'Yes' : 'No');
+            addDetail(fields, 'Existing flooring', room.current_floor_type);
+            addDetail(fields, 'Removal requested', Number(room.removal_required) ? 'Yes' : 'No');
             addDetail(fields, 'Installation preference', room.installation_preference);
 
             card.append(heading, fields);
             roomGrid.append(card);
           }
 
-          status.textContent = '';
+          const closed = request.request_status !== 'Open';
+          document.querySelector('#request-status').textContent = request.request_status;
+          status.textContent = closed ? 'This request is closed. You can still review its details and quotes.' : '';
+          document.querySelector('[data-dialog="request-builder-dialog"]').hidden = closed;
+          document.querySelector('[data-dialog="reject-dialog"]').hidden = closed;
+          rejectForm.reset();
+          rejectForm.querySelector('[data-form-feedback]').textContent = '';
+          rejectForm.action = `/api/anna/project-requests/${request.request_id}/reject`;
+          document.querySelector('#reject-project').textContent =
+            `Request #${request.request_id} · ${request.service_address}`;
           activeRequestId = String(request.request_id);
           document.querySelector('#request-heading').textContent = `Request #${request.request_id}`;
           document.querySelector('#request-address').textContent = request.service_address;
+          const roomCount = `${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}`;
           document.querySelector('#request-space').textContent =
-            `${Number(request.total_requested_area_sqft).toLocaleString('en-US')} ft² · ${rooms.length} rooms`;
+            `${Number(request.total_requested_area_sqft).toLocaleString('en-US')} sq. ft. · ${roomCount}`;
           document.querySelector('#request-start').textContent =
             dateOnly(request.preferred_start_date) || 'Not specified';
           document.querySelector('#request-budget').textContent =
             request.proposed_budget == null ? 'Not specified' : formatMoney(request.proposed_budget);
           document.querySelector('#request-info-preview').textContent = `Client #${request.client_id}`;
-          document.querySelector('#request-rooms-preview').textContent = `${rooms.length} rooms`;
+          document.querySelector('#request-rooms-preview').textContent = roomCount;
           document.querySelector('#request-content').hidden = false;
           resetSaveState();
           quoteForm.reset();
           quoteLines.replaceChildren();
           quoteLineStatus.textContent = '';
           quoteForm.action = `/api/project-requests/${request.request_id}/quotes`;
-          quoteForm.hidden = false;
-          addQuoteLineButton.disabled = false;
+          quoteForm.hidden = closed;
+          addQuoteLineButton.disabled = closed;
           updateDraft();
           loadExistingQuotes();
         } catch {

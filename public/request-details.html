@@ -15,6 +15,11 @@
     <p id="status" role="status">Loading...</p>
     <section id="summary" class="account-card" hidden></section>
     <div id="rooms"></div>
+    <form id="cancel-request" method="post" data-success-redirect="/dashboard.html" hidden>
+      <input type="hidden" name="confirmed" value="yes">
+      <button type="submit">Cancel Request</button>
+      <p data-form-feedback role="status"></p>
+    </form>
   </main>
   <script>
     // Use the request ID from the URL to render the request summary and rooms.
@@ -38,12 +43,17 @@
         const summary = document.querySelector('#summary');
         summary.hidden = false;
         for (const [label, value] of [
-               ['Request', id], ['Address', request.service_address],
+               ['Request', id], ['Status', request.request_status], ['Address', request.service_address],
                ['Preferred start', String(request.preferred_start_date).slice(0, 10)],
                ['Budget', request.proposed_budget]]) {
           const p = document.createElement('p');
           p.textContent = `${label}: ${value}`;
           summary.append(p);
+        }
+        if (request.rejection_reason) {
+          const reason = document.createElement('p');
+          reason.textContent = `Reason from Anna: ${request.rejection_reason}`;
+          summary.append(reason);
         }
         for (const room of data) {
           const card = document.createElement('section');
@@ -55,6 +65,17 @@
             Number(room.removal_required) ? 'Yes' : 'No'}`;
           card.append(h, p);
           document.querySelector('#rooms').append(card);
+        }
+        if (user.role === 'client' && request.request_status === 'Open') {
+          const cancelForm = document.querySelector('#cancel-request');
+          cancelForm.action = `/api/project-requests/${id}/cancel`;
+          cancelForm.addEventListener('submit', event => {
+            // The shared form handler in auth.js submits only after confirmation.
+            if (!confirm(`Cancel request #${id} for ${request.service_address}? This closes all quotes for this request and cannot be undone.`)) {
+              event.preventDefault();
+            }
+          });
+          cancelForm.hidden = false;
         }
         status.textContent = '';
       } catch (e) {
