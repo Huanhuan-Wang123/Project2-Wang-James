@@ -195,23 +195,29 @@
                 <option value="other_charge">Other charge</option>
                 <option value="discount">Discount</option>
               </select>
-            </label><label class="span2">Product
-              <select name="product_id" aria-label="Product">
+            </label>
+            <label class="span2 material-field">Product
+              <select name="product_id">
                 <option value="">Choose a product</option>
               </select>
-            </label><label class="">Total quantity<input name="quantity" aria-label="Total quantity including waste"
-                type="number" min="0.001" step="0.001"></label><label class="">Unit<input name="quantity_unit"
-                aria-label="Unit" maxlength="30"></label><label class="">Unit price ($)<input
-                name="unit_price" aria-label="Unit price" type="number" min="0" step="0.0001"></label><label
-              class="">Waste allowance (%)<input name="waste_percent" aria-label="Waste allowance in percent (optional)" type="number"
-                min="0" max="100" step="0.01"></label><label class="">Amount ($)<input name="line_amount"
-                aria-label="Line amount" type="number" step="0.01"></label></div>
-          <p class="helper material-help">Include extra flooring for cuts in <strong>Total quantity</strong>.
-            For 500 sq. ft. with 10% waste, enter <strong>550</strong> for the quantity and <strong>10</strong>
-            for the waste allowance. The percentage is optional and for reference only.
-            The amount is total quantity × unit price.</p>
-          <p class="helper charge-help" hidden>Choose a room or select <strong>Whole project</strong>.
-            Enter the full charge in <strong>Amount</strong>. For a discount, use a negative amount, such as -50.</p>
+            </label>
+            <label class="material-field">Unit
+              <input name="quantity_unit" maxlength="30">
+            </label>
+            <label class="material-field">Waste (%)
+              <input name="waste_percent" type="number" min="0" max="100" step="0.01" placeholder="0">
+            </label>
+            <label class="material-field">Total quantity
+              <input name="quantity" type="number" min="0.001" max="999999999.999" step="0.001">
+            </label>
+            <label class="material-field">Unit price ($)
+              <input name="unit_price" type="number" min="0" step="0.0001">
+            </label>
+            <label class="span2">Amount ($)
+              <input name="line_amount" type="number" step="0.01">
+            </label>
+          </div>
+          <p class="helper line-help" role="status"></p>
         </article>
       </template>
     </div>
@@ -457,68 +463,127 @@
             productSelect.add(new Option(product.product_name, product.product_id));
           }
 
+          const quantity = field('quantity');
+          const waste = field('waste_percent');
+          const unit = field('quantity_unit');
+          const amount = field('line_amount');
+          const help = row.querySelector('.line-help');
+          const formatArea = value => value.toLocaleString('en-US', {maximumFractionDigits: 3});
+
           function updateAmount() {
             if (typeSelect.value !== 'material')
               return;
-            const quantity = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(field('quantity').value);
+            const enteredQuantity = /^(\d{1,9})(?:\.(\d{1,3}))?$/.exec(quantity.value);
             const price = /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(field('unit_price').value);
-            if (!quantity || !price) {
-              field('line_amount').value = '';
+            if (!enteredQuantity || !price) {
+              amount.value = '';
               return;
             }
-            const qty = BigInt(quantity[1] + (quantity[2] || '').padEnd(3, '0'));
+            const qty = BigInt(enteredQuantity[1] + (enteredQuantity[2] || '').padEnd(3, '0'));
             const unitPrice = BigInt(price[1] + (price[2] || '').padEnd(4, '0'));
             const cents = (qty * unitPrice + 50000n) / 100000n;
-            field('line_amount').value = `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+            amount.value = `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+          }
+
+          // Always start from the room area so repeated edits never compound waste.
+          function calculateQuantity() {
+            const room = requestRooms.find(item => String(item.room_id) === roomSelect.value);
+            const squareFeet = /^(sqft|ft2|ft²|squarefeet|squarefoot)$/i.test(unit.value.replace(/[.\s]/g, ''));
+            if (!room || !productSelect.value) {
+              quantity.value = '';
+              help.textContent = 'Choose a room and product to estimate the flooring needed.';
+            } else if (!waste.validity.valid) {
+              if (squareFeet) quantity.value = '';
+              help.textContent = 'Enter a waste allowance from 0 to 100% with up to two decimal places.';
+            } else {
+              const area = Number(room.area_sqft);
+              // Match the database precision of 0.001 sq. ft. and 0.01 percent.
+              const areaThousandths = Math.round(area * 1000);
+              const basisPoints = Math.round(Number(waste.value) * 100);
+              const extraThousandths = Math.round(areaThousandths * basisPoints / 10000);
+              const extraArea = extraThousandths / 1000;
+              const total = (areaThousandths + extraThousandths) / 1000;
+              const breakdown = `${formatArea(area)} sq. ft. + ${formatArea(extraArea)} sq. ft. for waste = ${formatArea(total)} sq. ft.`;
+              if (squareFeet) {
+                quantity.value = String(total);
+                help.textContent = breakdown + ' You can adjust the total quantity.';
+              } else {
+                help.textContent = breakdown + ' Enter the total quantity in the selected unit, including waste.';
+              }
+            }
+            updateAmount();
           }
 
           function updateProduct() {
             const product = products.find(item => String(item.product_id) === productSelect.value);
-            field('quantity_unit').value = product?.pricing_unit ?? '';
+            unit.value = product?.pricing_unit ?? '';
             field('unit_price').value = product?.unit_price ?? '';
-            updateAmount();
+            quantity.value = '';
+            calculateQuantity();
           }
 
           function useRoomProduct() {
-            if (typeSelect.value !== 'material')
-              return;
+            if (typeSelect.value !== 'material') return;
             const room = requestRooms.find(item => String(item.room_id) === roomSelect.value);
-            if (room) {
-              productSelect.value = String(room.product_id);
-              updateProduct();
+            productSelect.value = room ? String(room.product_id) : '';
+            updateProduct();
+          }
+
+          function showChargeHint() {
+            const discount = typeSelect.value === 'discount';
+            const invalidSign = discount ? amount.valueAsNumber > 0 : amount.valueAsNumber < 0;
+            help.dataset.tone = invalidSign ? 'error' : '';
+            if (invalidSign) {
+              help.textContent = discount ? 'Enter a negative amount for a discount.' : 'Enter a positive amount for a charge.';
+              return;
             }
+            help.textContent = discount
+              ? 'Enter a discount as a negative amount, such as -50 for $50 off.'
+              : 'Enter the full charge as a positive amount. Choose a room or select Whole project.';
           }
 
           function updateType() {
             const material = typeSelect.value === 'material';
-            row.querySelector('.material-help').hidden = !material;
-            row.querySelector('.charge-help').hidden = material;
+            // Keep the hidden fields enabled so each submitted column has one value per line.
+            for (const label of row.querySelectorAll('.material-field')) label.hidden = !material;
             roomSelect.required = material;
             roomSelect.options[0].textContent = material ? 'Choose a room' : 'Whole project';
             productSelect.required = material;
             for (const name of ['quantity', 'quantity_unit', 'unit_price']) {
               field(name).required = material;
             }
-            field('line_amount').readOnly = material;
-            field('line_amount').required = !material;
-            field('line_amount').value = '';
+            amount.readOnly = material;
+            amount.required = !material;
+            amount.value = '';
+            amount.min = typeSelect.value === 'discount' ? '' : '0';
+            amount.max = typeSelect.value === 'discount' ? '0' : '';
+            delete help.dataset.tone;
             if (material) {
               useRoomProduct();
-              updateAmount();
             } else {
               roomSelect.value = '';
               productSelect.value = '';
               for (const name of ['quantity', 'quantity_unit', 'unit_price', 'waste_percent']) {
                 field(name).value = '';
               }
+              showChargeHint();
             }
-            // Keep every field enabled so repeated form values stay aligned by row.
           }
 
           productSelect.addEventListener('change', updateProduct);
           roomSelect.addEventListener('change', useRoomProduct);
           typeSelect.addEventListener('change', updateType);
-          field('quantity').addEventListener('input', updateAmount);
+          waste.addEventListener('input', calculateQuantity);
+          unit.addEventListener('change', () => {
+            quantity.value = '';
+            calculateQuantity();
+            updateDraft();
+          });
+          quantity.addEventListener('input', () => {
+            help.textContent = 'Using your entered quantity, including waste. Changing the waste percentage recalculates the area.';
+            updateAmount();
+          });
+          amount.addEventListener('input', showChargeHint);
           field('unit_price').addEventListener('input', updateAmount);
           row.querySelector('.remove-line').addEventListener('click', () => {
             row.remove();
