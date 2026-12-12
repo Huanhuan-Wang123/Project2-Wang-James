@@ -20,6 +20,7 @@ const pool = mysql.createPool({
 });
 
 const { createAuth } = require('./lib/auth');
+const { requestStatus, lockRequest } = require('./lib/request-status');
 const auth = createAuth(pool);
 const requireClient = auth.requireRole('client');
 const requireAnna = auth.requireRole('anna');
@@ -178,6 +179,7 @@ app.get('/api/project-requests/:requestId', auth.recordAccess('request'), async 
          pr.preferred_end_date,
          pr.proposed_budget,
          pr.notes,
+         ${requestStatus} AS request_status,
          (
            SELECT SUM(r.area_sqft)
            FROM request_rooms AS r
@@ -213,6 +215,43 @@ app.get('/api/project-requests/:requestId', auth.recordAccess('request'), async 
     return res.status(500).json({ error: 'Could not load the project request.' });
   }
 }); 
+// Cancel the entire request while retaining its rooms, quotes, and negotiation history.
+app.post('/api/project-requests/:requestId/cancel', requireClient, async (req, res) => {
+  const { requestId } = req.params;
+  if (!/^[1-9]\d{0,9}$/.test(requestId) || Number(requestId) > 4294967295) {
+    return res.status(400).json({ error: 'Invalid request ID.' });
+  }
+  if (req.body?.confirmed !== 'yes') {
+    return res.status(400).json({ error: 'Confirm cancellation before submitting.' });
+  }
+
+  let connection;
+  try {
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    const request = await lockRequest(connection, requestId);
+    if (!request || Number(request.clientId) !== req.user.client_id) {
+      throw quoteActionError(404, 'Project request not found.');
+    }
+    if (request.status === 'Open') {
+      await connection.execute(
+        `INSERT INTO negotiation_events (request_id, event_type, actor_role, created_date, message)
+         VALUES (?, 'request_canceled', 'client', CURRENT_TIMESTAMP, 'Client canceled the request.')`,
+        [requestId]
+      );
+    } else if (request.status !== 'Canceled') {
+      throw quoteActionError(409, 'This request has already been accepted or rejected.');
+    }
+    await connection.commit();
+    res.json({ message: 'Request canceled.' });
+  } catch (error) {
+    if (connection) await connection.rollback().catch(e => console.error(e.message));
+    sendQuoteActionError(res, error);
+  } finally {
+    connection?.release();
+  }
+});
+
 // Quote drafting. Each saved quote has its own totals, dates, and line items.
 app.post('/api/project-requests/:requestId/quotes', requireAnna, async (req, res) => {
   const { requestId } = req.params;
@@ -351,6 +390,14 @@ app.post('/api/project-requests/:requestId/quotes', requireAnna, async (req, res
   try {
     connection = await pool.getConnection();
     await connection.beginTransaction();
+
+    const request = await lockRequest(connection, requestId);
+    if (!request || request.status !== 'Open') {
+      await connection.rollback();
+      return request
+        ? res.status(409).send('This request is closed. Refresh to see its status.')
+        : res.status(404).send('Project request not found.');
+    }
 
     // Validate the room inside the same transaction as the quote insert.
     const selectedRoomIds = [...new Set(items.map(item => item[7]).filter(Boolean))];

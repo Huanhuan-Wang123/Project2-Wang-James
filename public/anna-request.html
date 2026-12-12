@@ -567,6 +567,7 @@
           summary.className = 'summary-list';
 
           addDetail(summary, 'Request ID', request.request_id);
+          addDetail(summary, 'Status', request.request_status);
           addDetail(summary, 'Client ID', request.client_id);
           addDetail(summary, 'Service address', request.service_address);
           addDetail(summary, 'Preferred start date', dateOnly(request.preferred_start_date));
@@ -600,7 +601,9 @@
             roomGrid.append(card);
           }
 
-          status.textContent = '';
+          const closed = request.request_status !== 'Open';
+          status.textContent = closed ? `Request ${request.request_status.toLowerCase()}. Quoting is closed.` : '';
+          document.querySelector('[data-dialog="request-builder-dialog"]').hidden = closed;
           activeRequestId = String(request.request_id);
           document.querySelector('#request-heading').textContent = `Request #${request.request_id}`;
           document.querySelector('#request-address').textContent = request.service_address;
@@ -618,8 +621,8 @@
           quoteLines.replaceChildren();
           quoteLineStatus.textContent = '';
           quoteForm.action = `/api/project-requests/${request.request_id}/quotes`;
-          quoteForm.hidden = false;
-          addQuoteLineButton.disabled = false;
+          quoteForm.hidden = closed;
+          addQuoteLineButton.disabled = closed;
           updateDraft();
           loadExistingQuotes();
         } catch {
