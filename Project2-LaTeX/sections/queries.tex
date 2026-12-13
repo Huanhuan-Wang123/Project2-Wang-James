@@ -1,0 +1,51 @@
+% Keep the explanation and the example together. The headings and SQL come from sql.txt.
+\newcommand{\querynotes}[3]{%
+  \expandafter\def\csname explanation#1\endcsname{#2}%
+  \expandafter\def\csname example#1\endcsname{#3}}
+\querynotes{1}
+  {Anna ranks clients by the amount they paid for completed projects. The join to payments excludes orders without a payment. Each order has at most one bill and each bill has at most one payment, so counting the orders gives the project count.}
+  {Noah Bennett and Ethan Brooks each paid for two projects. Noah ranks first with \$15,675, followed by Ethan with \$11,800. A credit on a final bill reduces the amount counted here even when the agreed order price stays the same.}
+\querynotes{2}
+  {This report lists clients who submitted at least three requests and never accepted a quote. NOT EXISTS checks for an accepted quote across all of the client's requests.}
+  {Maya Alvarez has three requests and no accepted quote. She appears once with a count of three. Accepting any one of her quotes removes her from this list.}
+\querynotes{3}
+  {A sale counts in the month the client accepted the quote, even if installation starts later. The dashboard supplies the selected month and year, in that order, for the two SQL placeholders.}
+  {In the December 2026 test run, requests 208 and 211 showed accepted quotes for \$4,768.50 and \$8,000. The seed uses relative dates, so another import may put those sales in a different month.}
+\querynotes{4}
+  {This report lists clients who have never submitted a request. A canceled or rejected request still counts as a submission. The query checks the clients table, so it can include demo clients without a linked login.}
+  {Priya Chen appears because she has no requests. Submitting her first request removes her from this list immediately, even before Anna prepares a quote.}
+\querynotes{5}
+  {The common table expression adds installed square footage across the items on each completed order. The outer query keeps every order whose area equals the maximum. It shows the agreed project price, which can differ from the final bill.}
+  {Orders 501 and 506 tie at 1,200 square feet. Both appear. Order 508 would replace both if completed with 1,300 square feet installed.}
+\querynotes{6}
+  {The report ranks products by recorded square footage across all orders, including work in progress. LEFT JOIN keeps every catalog product in the results. COALESCE replaces a missing total with zero.}
+  {Natural Engineered Oak leads with 1,600 square feet. Demo Oak appears with zero. Recording 200 square feet of Demo Oak would raise its total to 200.}
+\querynotes{7}
+  {For each completed order, the report flags products whose actual usage exceeded the estimate by at least 10\%. It totals quantities across rooms for each product before applying the cutoff. It calculates extra cost at each line's agreed unit price, then adds the differences.}
+  {Order 513 used 110 square feet of tile against an estimate of 100. The extra 10 square feet cost \$40 at \$4 per square foot. The finished floor covered 90 square feet. Order 512 was 9\% over estimate and falls below the cutoff.}
+\querynotes{8}
+  {Anna sees bills marked unpaid more than seven days after issue, oldest first. The latest revision supplies the amount due. Revising a bill leaves its original issue date unchanged. Paid and disputed bills are excluded.}
+  {Bill 612 appears at eight days with \$600 due. At exactly seven days Bill 611 is excluded. One second later it qualifies, even though the whole-day display still reads seven.}
+\querynotes{9}
+  {A client qualifies if at least two bills went overdue and the client never paid an overdue bill in the next seven days. Any payment more than seven days but at most fourteen days after issue disqualifies the client. The query counts unpaid bills, including disputed ones, once they are more than seven days old.}
+  {Grace Patel has three overdue bills. Paying Bill 607 at nine days removes her from the report despite two remaining overdue bills. Lucas Morgan stays on the list with two.}
+\querynotes{10}
+  {Clients qualify only if they have at least one bill and paid every bill within 24 hours of issue. Matching bill and payment counts rule out unpaid bills. MAX checks the slowest payment against 86,400 seconds. The dashboard displays the average delay in hours, minutes and seconds.}
+  {Noah Bennett paid \$15,675 across two bills in six and nine hours. His average is seven hours and thirty minutes. Ethan Brooks paid in 24 and 25 hours. His second payment puts him over the limit.}
+
+\makeatletter
+\newcommand{\querypage}[2]{%
+  \def\currentquery{#1}\pdfbookmark[1]{#1. #2}{query#1}\phantomsection\def\@currentlabelname{#2}\label{report#1}%
+  \subhead{ANNA'S DASHBOARD \enspace / \enspace QUERY #1 OF 10}\vspace{7bp}
+  \heading{#2}\vspace{10bp}
+  {\raggedright\sizebp{11.5}{15}\csname explanation#1\endcsname\par}
+  \vspace{15bp}
+  {\color{divider}\hrule}\vspace{7bp}
+  \begingroup\color{ink}\fvset{fontfamily=lmss,fontsize=\small,baselinestretch=1.03}}
+\makeatother
+\newcommand{\finishquery}{%
+  \endgroup\vspace{4bp}{\color{divider}\hrule}
+  \vspace{14bp}\subhead{Demo data}\vspace{4bp}
+  {\raggedright\color{muted}\sizebp{11}{14}\csname example\currentquery\endcsname\par}
+  \clearpage}
+\input{sections/statements}

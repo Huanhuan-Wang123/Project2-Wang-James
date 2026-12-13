@@ -42,6 +42,6 @@ npm.cmd start
 
 Run the verifier before making website changes. Create Anna's login and link seeded client IDs through the setup prompts; repeat setup for each required client. The SQL seed contains no login credentials. Use fictional demo cards and separate browser sessions for Anna and clients.
 
-Open <http://127.0.0.1:3000/login.html>. Queries 2-7 are implemented on the combined test branch. Queries 1 and 8-10 still lack website reports; their SQL/data checks must not be recorded as completed website demonstrations.
+Open <http://127.0.0.1:3000/login.html>. Anna’s Reports tab includes all ten queries. Check the selected month and year for Query 3 and the age of seeded bills for Queries 8 and 9.
 
 The December 13 automated run used `project2_demo_test_20261213`. That database now contains the recorded website actions, so a fresh run needs another suffix. Disposable run credentials are stored only in the ignored `.local-tests/test-credentials.json`. Existing databases and the repository's `.env` were preserved.

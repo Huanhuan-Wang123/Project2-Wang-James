@@ -32,3 +32,7 @@
 6. Run `npm start` and leave the terminal open. Visit [the login page](http://127.0.0.1:3000/login.html). Sign in as Anna or register a client with a demo card. Use a private window to stay signed in as both users.
 
 For subsequent starts, start the database, then run `npm start`.
+
+## Project report
+
+[Read the PDF](Project2-LaTeX/Project2.pdf) or follow the [LaTeX build instructions](Project2-LaTeX/README.md). The website runs independently of the report build.

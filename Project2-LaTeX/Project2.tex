@@ -1,0 +1,41 @@
+% !TeX program = pdflatex
+\documentclass[letterpaper,10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=52bp,bottom=56bp]{geometry}
+\usepackage{tikz,tabularray,fancyhdr,pdfpages,fancyvrb}
+\usetikzlibrary{shapes.geometric,arrows.meta}
+\usepackage[hidelinks,pdftitle={Project 2},pdfauthor={Huanhuan Wang and Owen James}]{hyperref}
+\input{style}
+\begin{document}
+\color{ink}
+\pdfbookmark[0]{Project 2}{cover}
+\input{sections/cover}
+\clearpage
+\renewcommand{\sectionlabel}{FLOORING WORKFLOW}
+\input{diagrams/er}
+\pagestyle{fancy}
+\renewcommand{\sectionlabel}{DESIGN NOTES}
+\pdfbookmark[0]{Design Assumptions and Business Rules}{notes}
+\input{sections/notes}
+\clearpage
+\renewcommand{\sectionlabel}{RELATIONAL SCHEMA}
+\input{sections/schema}
+\clearpage
+% Each table has a diagram and a corresponding schema page, in the same order.
+\newcommand{\pairedpage}[2]{%
+  \renewcommand{\sectionlabel}{\hyperlink{page.\number\numexpr\value{page}#1\relax}{#2}}}
+\pairedpage{+17}{View table definition}
+\includepdf[pagecommand={\thispagestyle{fancy}},pages=1-17,
+  addtotoc={1,section,1,Appendix A. Detailed E-R diagrams,atlas}]
+  {diagrams/database-diagrams-submission.pdf}
+\pairedpage{-17}{View entity diagram}
+\includepdf[pagecommand={\thispagestyle{fancy}},pages=18-last,
+  addtotoc={18,section,1,Appendix B. Relational schema and constraints,details}]
+  {diagrams/database-diagrams-submission.pdf}
+\clearpage
+\pagestyle{fancy}
+\renewcommand{\sectionlabel}{DASHBOARD QUERIES}
+\pdfbookmark[0]{Appendix C. Dashboard queries}{queries}
+\input{sections/queries}
+\end{document}

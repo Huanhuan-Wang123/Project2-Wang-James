@@ -1,0 +1,9 @@
+# Keep the compiled report, skip local TeX and Python build files.
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex*
+*.toc
+__pycache__/
