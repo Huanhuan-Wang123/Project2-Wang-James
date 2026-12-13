@@ -42,13 +42,47 @@ async function credentials(defaultName) {
   const username = normalizeUsername(await ask(`Username [${defaultName}]: `) || defaultName);
   if (!usernamePattern.test(username))
     throw new Error('Username must be 3–64 letters, digits, dots, underscores or hyphens.');
+  return {username, hash: await hashPassword(await askPassword())};
+}
+async function askPassword() {
   const password = await ask('Password (12–128 characters; hidden): ', true);
   const confirm = await ask('Repeat password (hidden): ', true);
   if (!validPassword(password) || confirm !== password)
     throw new Error('Passwords must match and be 12–128 characters. No account was created.');
-  return {username, hash: await hashPassword(password)};
+  return password;
+}
+
+async function setupDemoClients() {
+  const [[{db}]] = await pool.query('SELECT DATABASE() AS db');
+  if (!/^project2_demo_test(_[0-9]+)?$/.test(db))
+    throw new Error('Select a project2_demo_test database with DB_NAME before running setup-demo.');
+
+  const emails = ['maya.alvarez', 'noah.bennett', 'priya.chen', 'lucas.morgan',
+    'sofia.rivera', 'ethan.brooks', 'grace.patel'];
+  const [clients] = await pool.query(`SELECT c.client_id, c.email, a.account_id
+    FROM clients c LEFT JOIN auth_accounts a ON a.client_id = c.client_id
+    WHERE c.client_id BETWEEN 101 AND 107 ORDER BY c.client_id`);
+  if (clients.length !== emails.length ||
+      clients.some(c => c.email !== emails[c.client_id - 101] + '@example.test'))
+    throw new Error('Expected the seven original clients from sql/demo-seed.sql. No accounts changed.');
+
+  const missing = clients.filter(c => c.account_id === null);
+  if (!missing.length) {
+    console.log('All seven demo clients already have logins.');
+    return;
+  }
+  console.log(`Creating client logins in ${db} for ${missing.map(c => c.email.split('.')[0]).join(', ')}.`);
+  console.log('Choose a shared password just for these fictional clients. Existing logins will stay unchanged.');
+  const password = await askPassword();
+  const rows = [];
+  for (const client of missing)
+    rows.push([client.email.split('.')[0], await hashPassword(password), 'client', client.client_id]);
+  // One InnoDB statement keeps the batch atomic if any username is taken.
+  await pool.query('INSERT INTO auth_accounts (username, password_hash, role, client_id) VALUES ?', [rows]);
+  console.log(`Created ${rows.length} demo client logins.`);
 }
 (async () => {
+  if (process.argv[2] === '--demo-clients') return setupDemoClients();
   await pool.query('SELECT account_id FROM auth_accounts LIMIT 0');
   await pool.query('SELECT token_hash FROM auth_sessions LIMIT 0');
   const [staff] = await pool.query("SELECT username FROM auth_accounts WHERE role = 'anna'");
@@ -70,8 +104,7 @@ async function credentials(defaultName) {
   console.log('\nExisting clients without a login:');
   for (const c of clients)
     console.log(`${c.client_id}: ${c.first_name} ${c.last_name}`);
-  console.log(
-    'To keep the previous test orders and paid bill, link Client ID 2. Do not register a replacement client.');
+  console.log('Choose an existing client to keep their requests, orders and bills.');
   const id = (await ask('Client ID to link (Enter to skip): ')).trim();
   if (!id)
     return;

@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "start": "node app.js",
-    "setup-auth": "node scripts/setup-accounts.js"
+    "setup-auth": "node scripts/setup-accounts.js",
+    "setup-demo": "node scripts/setup-accounts.js --demo-clients"
   },
   "keywords": [],
   "author": "",

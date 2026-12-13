@@ -37,10 +37,11 @@ From the repository root in a dedicated PowerShell terminal, select your new dat
 $env:DB_NAME = 'project2_demo_test_20261213' # Replace with your newly created database name.
 node scripts/verify-demo-data.js
 npm.cmd run setup-auth
+npm.cmd run setup-demo
 npm.cmd start
 ```
 
-Run the verifier before making website changes. Create Anna's login and link seeded client IDs through the setup prompts; repeat setup for each required client. The SQL seed contains no login credentials. Use fictional demo cards and separate browser sessions for Anna and clients.
+Run the verifier before making website changes. Use npm run setup-auth to create Anna’s login if needed. Press Enter at the client ID prompt to skip individual setup. Run npm run setup-demo to link all remaining seeded clients at once. Enter a fresh demo-only password twice. New accounts share that password and use lowercase first names as usernames. Existing logins stay unchanged. The SQL seed contains no login credentials. Use fictional demo cards and separate browser sessions for Anna and clients.
 
 Open <http://127.0.0.1:3000/login.html>. Anna’s Reports tab includes all ten queries. Check the selected month and year for Query 3 and the age of seeded bills for Queries 8 and 9.
 
