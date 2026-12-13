@@ -258,6 +258,10 @@
         const order = row => link('anna-order', row.order_id, 'Order ' + row.order_id);
         const quantity = value => Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 });
 
+        reportTable('1. Best Customers', 'best-customers', 'clients',
+          ['Client', 'Completed and paid projects', 'Total paid'],
+          r => [name(r), r.completed_projects, money(r.total_amount_paid)]);
+
         reportTable('2. Window Shoppers', 'window-shoppers', 'clients',
           ['ID', 'Name', 'Requests'], r => [r.client_id, name(r), r.request_count]);
 
@@ -283,6 +287,26 @@
             name(r), order(r), r.product_name, quantity(r.estimated_quantity), quantity(r.actual_quantity_used),
             Number(r.percentage_difference).toFixed(2) + '%', money(r.additional_cost)
           ]);
+
+        reportTable('8. Overdue Bills', 'overdue-bills', 'bills',
+          ['Client', 'Bill', 'Issued', 'Amount due', 'Days outstanding'],
+          r => [
+            name(r), link('bill-details', r.bill_id, 'Bill ' + r.bill_id),
+            Auth.formatDate(r.issued_at), money(r.total_amount), r.days_outstanding
+          ]);
+
+        reportTable('9. Problem Customers', 'problem-customers', 'clients',
+          ['Client ID', 'Name', 'Bills ever overdue'],
+          r => [r.client_id, name(r), r.overdue_count]);
+
+        reportTable('10. Excellent Customers', 'excellent-customers', 'clients',
+          ['Client', 'Bills paid', 'Total paid', 'Average payment time (h:mm:ss)'],
+          r => {
+            const seconds = Math.round(Number(r.average_payment_hours) * 3600);
+            const minutes = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+            const duration = Math.floor(seconds / 3600) + ':' + minutes + ':' + String(seconds % 60).padStart(2, '0');
+            return [name(r), r.bill_count, money(r.total_amount_paid), duration];
+          });
       }
 
       function showTasks({ bills, orders, requests, quotes }) {

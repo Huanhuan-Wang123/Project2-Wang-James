@@ -81,7 +81,10 @@ test('HTTP login, registration, sessions, CSRF and all business access boundarie
     assert.equal((await call(path, client)).response.status, 200, path + ' owner');
     assert([403, 404].includes((await call(path, other)).response.status), path + ' other');
   }
-  for (const report of ['popular-materials', 'material-cost-analysis']) {
+  for (const report of [
+    'best-customers', 'popular-materials', 'material-cost-analysis',
+    'overdue-bills', 'problem-customers', 'excellent-customers'
+  ]) {
     const path = '/api/anna/reports/' + report;
     assert.equal((await call(path)).response.status, 401, path);
     assert.equal((await call(path, client)).response.status, 403, path);
