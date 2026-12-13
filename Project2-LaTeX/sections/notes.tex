@@ -1,0 +1,26 @@
+\begingroup
+\heading{Design Assumptions and Business Rules}
+\vspace{10bp}
+\color{muted}\raggedright\sizebp{10.4}{12.5}
+\subhead{Design Assumptions and Rationale}
+\vspace{5bp}
+\entry{1. Catalog selection}{Each requested room or area is associated with one catalog product. Different rooms in the same request can select different products.}
+\entry{2. Quoted material}{Each flooring material line item references one product. Other line items, such as delivery charges, may have no product. The reference identifies the specific material offered in each quote.}
+\entry{3. Waste percentage}{Waste percentage is optional and is recorded per flooring material line item. Items in the same quote may have different waste percentages.}
+\vspace{7bp}
+\subhead{Business Rules}
+\vspace{5bp}
+\entry{Rule 1 / P1 Contains}{A submitted request must include at least one room or area. The client may enter room dimensions or floor area. Total requested area is the sum of the room areas.}
+\entry{Rule 2 / P2 HasPhoto}{A project request may have up to five photos.}
+\entry{Rule 3 / P3 Generates}{At most one quote per project request may be accepted. Acceptance creates one installation order.}
+\entry{Rule 4a / P3 RefersTo}{If a negotiation event references a quote, both must belong to the same project request.}
+\entry{Rule 4b / P3 ForRoom}{The room referenced by an order item must belong to the request associated with the order.}
+\entry{Rule 5a / P3 BilledBy}{A bill may be issued only after the installation order is completed. Under this design, an order may have at most one bill, with multiple versions allowed.}
+\entry{Rule 5b / P3–P4 HasVersion, HasBillEvent}{Each bill revision creates a new version. Previous versions and line items are retained. Each dispute and response is stored separately and linked to the relevant version.}
+\entry{Rule 5c / P4 PaidBy}{The client pays in full using the registered credit card. A bill may have at most one successful payment across its versions. The payment references the version that was paid.}
+\entry{Rule 6 / P2–P3 ReceivesQuote, HasNegotiation}{Each new quote is stored separately. Previous quotes, counteroffers, and responses are retained. Anna can reject a request before quoting and records the reason.}
+\vspace{8bp}
+\subhead{Reading the diagrams}
+\vspace{5bp}
+Pages P1–P4 show the flooring workflow. Appendix A covers all 17 database tables, including authentication and sessions. Appendix B lists the columns, keys and checks for each table. The application stores a payment reference so that client records do not contain the card number.
+\endgroup

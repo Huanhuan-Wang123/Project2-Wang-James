@@ -1,0 +1,86 @@
+\schematitle{Clients, project requests and quotes}{schema1}
+\begin{schema}{}
+Table & PK & FK & Other columns & Key constraints \\
+clients &
+  client\_id &
+  — &
+  first\_name, last\_name, address, phone\_number, email, payment\_method\_ref &
+  Contact details and payment reference required. \\
+products &
+  product\_id &
+  — &
+  product\_name, flooring\_type, manufacturer, material, color, unit\_price, pricing\_unit, product\_dimensions, coverage\_sqft\_per\_box, description &
+  Price $\geq$ 0. Box coverage, if given, must be positive. \\
+project\_requests &
+  request\_id &
+  client\_id -> clients.client\_id &
+  service\_address, preferred\_start\_date, preferred\_end\_date, proposed\_budget, notes &
+  Client required. Budget $\geq$ 0. Valid date range. \\
+request\_rooms &
+  room\_id &
+  request\_id -> project\_requests.request\_id\par product\_id -> products.product\_id &
+  room\_name, length\_ft, width\_ft, area\_sqft, current\_floor\_type, removal\_required, installation\_preference &
+  Both FKs required. Area > 0. Dimensions are optional and must agree with the area when provided. \\
+project\_photos &
+  photo\_id &
+  request\_id -> project\_requests.request\_id &
+  file\_path, photo\_slot &
+  Slots 1–5, each unique per request. \\
+quotes &
+  quote\_id &
+  request\_id -> project\_requests.request\_id &
+  quote\_at, estimated\_material\_cost, estimated\_labor\_cost, other\_charges\_or\_discount, total\_quoted\_price, proposed\_start\_date, proposed\_end\_date, note, accepted\_at, accepted\_request\_id &
+  One accepted quote per request. Total equals materials, labor and net adjustments. \\
+quote\_items &
+  quote\_item\_id &
+  quote\_id -> quotes.quote\_id\par product\_id -> products.product\_id\par room\_id -> request\_rooms.room\_id &
+  item\_type, quantity, quantity\_unit, unit\_price, line\_amount, waste\_percent &
+  Material lines require a product, quantity, unit and price. Waste percentage is optional. \\
+\end{schema}
+\par\vspace{8bp}{\color{muted}\sizebp{10}{12}PK = primary key. FK = foreign key. Parentheses group composite key columns.\par}
+\clearpage
+\schematitle{Negotiation, installation and billing}{schema2}
+\begin{schema}{}
+Table & PK & FK & Other columns & Key constraints \\
+negotiation\_events &
+  event\_id &
+  request\_id -> project\_requests.request\_id\par (request\_id, quote\_id) -> quotes (request\_id, quote\_id) &
+  event\_type, actor\_role, created\_date, message &
+  Quote reference optional and limited to the same request. Request rejections require a reason. \\
+installation\_orders &
+  order\_id &
+  (request\_id, accepted\_quote\_id) -> quotes (request\_id, quote\_id) &
+  create\_date, service\_address, agreed\_price, scheduled\_start\_at, scheduled\_end\_at, status, actual\_installation\_date, completed\_date, completion\_note &
+  One order per request and accepted quote. Completed orders require a completion timestamp. \\
+order\_items &
+  order\_item\_id &
+  (request\_id, order\_id) -> installation\_orders (request\_id, order\_id)\par (request\_id, room\_id) -> request\_rooms (request\_id, room\_id)\par product\_id -> products.product\_id &
+  estimated\_quantity, actual\_quantity\_used, quantity\_unit, installed\_area\_sqft, agreed\_unit\_price &
+  Room and order must belong to the same request. Estimated quantity > 0. \\
+bills &
+  bill\_id &
+  order\_id -> installation\_orders.order\_id &
+  issued\_at, status &
+  At most one bill per order. \\
+bill\_versions &
+  bill\_version\_id &
+  bill\_id -> bills.bill\_id &
+  version\_number, created\_at, total\_amount &
+  Version number unique within each bill. \\
+bill\_items &
+  bill\_item\_id &
+  bill\_version\_id -> bill\_versions.bill\_version\_id &
+  item\_type, description, line\_amount &
+  Discounts and credits are nonpositive. Other charges are nonnegative. \\
+bill\_events &
+  bill\_event\_id &
+  bill\_version\_id -> bill\_versions.bill\_version\_id &
+  event\_type, actor\_role, created\_at, message &
+  Dispute, reply or revision. Message required. \\
+payments &
+  payment\_id &
+  (bill\_id, bill\_version\_id) -> bill\_versions (bill\_id, bill\_version\_id) &
+  paid\_at, amount\_paid &
+  One successful payment per bill. The paid version must belong to that bill. \\
+\end{schema}
+\par

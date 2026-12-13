@@ -1,0 +1,36 @@
+% !TeX program = pdflatex
+\documentclass[letterpaper,10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=52bp,bottom=56bp]{geometry}
+\usepackage{tikz,tabularray,fancyhdr,pdfpages}
+\usetikzlibrary{shapes.geometric,arrows.meta}
+\usepackage[hidelinks,pdftitle={Project 2},pdfauthor={Huanhuan Wang and Owen James}]{hyperref}
+\input{style}
+\begin{document}
+\color{ink}
+\pdfbookmark[0]{Project 2}{cover}
+\input{sections/cover}
+\clearpage
+\pagestyle{empty}
+\pagesize{1300}{960}
+\input{diagrams/er}
+\pagesize{612}{792}
+\pagestyle{fancy}
+\renewcommand{\sectionlabel}{DESIGN NOTES}
+\pdfbookmark[0]{Design Assumptions and Business Rules}{notes}
+\input{sections/notes}
+\clearpage
+\pagesize{792}{612}
+\renewcommand{\sectionlabel}{RELATIONAL SCHEMA}
+\input{sections/schema}
+\clearpage
+% The E-R and schema sections have different physical page sizes.
+\pagestyle{empty}
+\includepdf[pages=1-17,fitpaper=true,
+  addtotoc={1,section,1,Appendix A. Detailed E-R diagrams,atlas}]
+  {diagrams/database-diagrams-submission.pdf}
+\includepdf[pages=18-last,fitpaper=true,
+  addtotoc={18,section,1,Appendix B. Relational schema and constraints,details}]
+  {diagrams/database-diagrams-submission.pdf}
+\end{document}

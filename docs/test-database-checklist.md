@@ -19,7 +19,7 @@ Plan prepared: December 13, 2026. Results below distinguish completed checks fro
 | Test database | `project2_demo_test_20261213` (existing databases preserved) |
 | MySQL or MariaDB version | MariaDB 10.4.32; Node 24.21.0 |
 | Test start time T (`SELECT NOW();`) | Seed anchor: 2026-12-13 09:26:27 |
-| Overall result | Available reports passed; Q1/Q8/Q9/Q10 blocked by missing website reports; final submission incorporation pending |
+| Overall result | Original run covered Q2–Q7. All ten reports are now implemented. Repeat the website demonstration on the merged build. |
 
 ## 1. Suggested data
 
@@ -106,7 +106,7 @@ Use **Not run / Passed / Failed / Blocked**. Record actual values, not just a ch
 | Q9 | Grace has 3 overdue bills within cure window | No website report; bills preserved | Blocked | Report implementation required |
 | Q10 | Payment controls: 6, 9, 24, 25 hours | No website report | Blocked | Report implementation required |
 
-Remaining issues: implement or obtain Q1/Q8/Q9/Q10 reports, then run their full website demonstrations; incorporate diagram section into final team submission. The existing untracked `test/photos.test.js` remains unrelated and incompatible with the current photo API.
+Follow-up after integration: demonstrate Q1/Q8/Q9/Q10 through the website and record the results. The table above describes the original test run. The existing untracked `test/photos.test.js` remains unrelated and incompatible with the current photo API.
 
 Ready for user review: **Yes, partial results available. Not ready to merge as a fully completed assignment.**
 
@@ -141,7 +141,7 @@ Compare `schema.sql`, `sql/auth-schema.sql`, live table metadata, and applicatio
 | D6 Installation | Accepted quote/order links, room-specific usage, estimates/actuals, completion rules | Composite keys and all order-item fields included | Passed |
 | D7 Billing | Bills, revisions, line items, dispute/history events, payments tied to correct bill/version | Added explicit composite unique keys; full payment FK and bill uniqueness included | Passed |
 | D8 PDF output | Regenerate both diagrams; inspect every page for clipping, readable text, legends and correct links | 17 ER pages + 12 relational pages; all 17 tables, 126 columns, 21 SQL FKs; no text outside page bounds | Passed |
-| D9 Submission | Include both verified diagrams in the final submission PDF; record filename and page ranges | [Diagram section](database-diagrams-submission.pdf): ER pp. 1–17, relational pp. 18–29 | Awaiting final team PDF incorporation |
+| D9 Submission | Include both verified diagrams in the final submission PDF; record filename and page ranges | [Project report](../Project2-LaTeX/Project2.pdf) with [diagram section](../Project2-LaTeX/diagrams/database-diagrams-submission.pdf) on E-R pp. 9–25 and relational pp. 26–37 | Incorporated |
 
 If the team's final submission PDF is not available, prepare a separate PDF containing both diagrams and record D9 as awaiting incorporation into the final submission. Keep the supplied assignment PDF unchanged.
 
@@ -154,6 +154,6 @@ Append dated evidence and blockers here as implementation proceeds. Never mark a
 - **Harness corrections:** Registration correctly redirects to `login.html?registered=1`; quote acceptance correctly returns HTTP 201. Initial browser assertions expected a dashboard redirect and HTTP 200 respectively. Corrected the harness and completed the checks; these were test assumptions, not website defects.
 - **Seed verification:** Read-only checks passed; [guard tests](test-evidence/seed-guards.json) confirmed populated databases and non-demo database names are rejected. Original `project2_demo_test` and `project2_flooring_wj` were preserved.
 - **Evidence:** [Before reports](test-evidence/reports-before.png), [browser values](test-evidence/browser-results.json), [schema/PDF checks](test-evidence/diagram-verification.json). The test database now contains the demonstrated changes; use a fresh suffix to reproduce the baseline.
-- **Diagram changes:** The old ER layout omitted relationships and crowded some labels. Replaced it with a linked entity atlas generated from the versioned SQL foreign keys and the reviewed column list. Each relational table stays together on a page. Build with `python -m pip install -r requirements-diagrams.txt`, then `python scripts/build-diagrams.py`.
-- **Remaining scope:** Q1/Q8/Q9/Q10 website report implementation is still missing from the supplied branches. Their demonstration rows remain available. The combined diagram section is ready, but the team's final submission PDF still needs those pages incorporated.
+- **Diagram changes:** The old ER layout omitted relationships and crowded some labels. Replaced it with a linked entity atlas generated from the versioned SQL foreign keys and the reviewed column list. Each relational table stays together on a page. See the [current build instructions](../Project2-LaTeX/README.md).
+- **Remaining scope:** Rehearse the before-and-after workflow for all ten reports. Complete the report cover and confirm the presentation link works for the grader.
 - **Handoff:** Stopped the test web server after checks. To inspect the recorded state, set `$env:DB_NAME = 'project2_demo_test_20261213'` in a dedicated PowerShell terminal and run `npm.cmd start`. The test clone and local credentials remain under ignored `.local-tests/`; no password is committed.

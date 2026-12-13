@@ -137,7 +137,7 @@ SCHEMA = [
 
 def schema_definitions():
     """Read versioned DDL so every key and check is included in the PDFs."""
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parents[2]
     text = '\n'.join((root / name).read_text(encoding='utf-8') for name in ('schema.sql', 'sql/auth-schema.sql'))
     return dict(re.findall(r'CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\((.*?)\) ENGINE=', text, re.S))
 

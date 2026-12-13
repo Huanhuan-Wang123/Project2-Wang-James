@@ -1,0 +1,57 @@
+\definecolor{ink}{HTML}{17324D}
+\definecolor{accent}{HTML}{155E75}
+\definecolor{muted}{HTML}{455B6D}
+\definecolor{stripe}{HTML}{F0F5F8}
+\definecolor{divider}{HTML}{B7CFDF}
+\definecolor{entityfill}{HTML}{E8F3F6}
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\newcommand{\sizebp}[2]{\fontsize{#1bp}{#2bp}\selectfont}
+\newcommand{\pagesize}[2]{%
+  \setlength{\paperwidth}{#1bp}\setlength{\paperheight}{#2bp}%
+  \pdfpagewidth=\paperwidth\pdfpageheight=\paperheight
+  \newgeometry{layoutwidth=#1bp,layoutheight=#2bp,margin=52bp,bottom=56bp,footskip=30bp}\setlength{\headwidth}{\textwidth}}
+\newcommand{\sectionlabel}{PROJECT REPORT}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\color{divider}\hrule height .6bp\vskip 3bp}
+\fancyfoot[L]{\color{muted}\sizebp{9.5}{11}PROJECT 2 / FLOORING SALES AND INSTALLATION}
+\fancyfoot[R]{\color{muted}\sizebp{9.5}{11}\sectionlabel}
+\newcommand{\subhead}[1]{{\color{accent}\bfseries\sizebp{13}{16}#1\par}}
+\newcommand{\heading}[1]{{\bfseries\sizebp{23}{28}#1\par}}
+\newcommand{\entry}[2]{\textbf{#1} #2\par\vspace{5bp}}
+\newcommand{\schematitle}[2]{%
+  \pdfbookmark[0]{#1}{#2}\subhead{RELATIONAL SCHEMA}\vspace{7bp}
+  \heading{#1}\vspace{11bp}}
+\NewTblrEnviron{schema}
+\SetTblrInner[schema]{
+  width=\linewidth, colspec={Q[l,96bp] Q[l,65bp] Q[l,151bp] Q[l,187bp] X[l]},
+  colsep=7bp,rowsep=4.4bp, cells={valign=t,font=\sizebp{9.6}{10.8}},
+  column{1}={font=\sizebp{9.6}{10.8}\bfseries},
+  row{odd}={bg=stripe},row{1}={bg=ink,fg=white,font=\sizebp{9.6}{11}\bfseries},
+  hlines={.5bp,divider},hline{1,2}={0pt}
+}
+% Chen notation. TikZ attaches connectors at the node boundaries.
+\tikzset{
+  entity/.style={draw,fill=entityfill,line width=1.2bp,minimum width=108bp,
+    minimum height=38bp,inner xsep=15bp,font=\sizebp{16}{18}\bfseries},
+  refentity/.style={entity,fill=stripe,minimum height=49bp},
+  attribute/.style={draw,ellipse,fill=white,minimum height=32bp,minimum width=57bp,
+    inner xsep=3bp,line width=.9bp,font=\sizebp{13}{15}},
+  relationship/.style={draw,diamond,aspect=2,fill=stripe,minimum height=66bp,
+    minimum width=109bp,inner xsep=5bp,inner ysep=1bp,line width=1.2bp,font=\sizebp{12.5}{14}\bfseries},
+  required/.style={line width=3.2bp},optional/.style={line width=1bp},
+  toOne/.style={-{Triangle[length=10bp,width=10bp]}},
+  captionline/.style={anchor=base west,text=muted,font=\sizebp{12}{14}}
+}
+\newenvironment{erpage}[2]{%
+  \pdfbookmark[0]{E-R #1. #2}{er#1}%
+  \noindent\begin{tikzpicture}[overlay,x=1bp,y=-1bp,shift={(-52, -62)},ink,
+    every node/.style={align=center,inner sep=0pt}]
+  \node[anchor=base west,accent,font=\sizebp{12}{14}\bfseries] at (44,42) {PROJECT 2 / E-R DIAGRAM};
+  \node[anchor=base east,accent,font=\sizebp{12}{14}\bfseries] at (1256,42) {P#1 / 4};
+  \node[anchor=base west,font=\sizebp{30}{34}\bfseries] at (44,78) {#2};
+  \node[captionline] at (45,103) {Thick line: at least one \quad / \quad Arrow into diamond: at most one \quad / \quad Underlined: key \quad / \quad Dashed ellipse: derived};
+  \draw[accent,line width=.8bp] (44,119)--(1256,119) (44,902)--(1256,902);
+}{\end{tikzpicture}\par\clearpage}
