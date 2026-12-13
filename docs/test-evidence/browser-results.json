@@ -1,0 +1,235 @@
+[
+  {
+    "name": "Q4",
+    "status": "Passed",
+    "before": [
+      {
+        "client_id": 103,
+        "first_name": "Priya",
+        "last_name": "Chen"
+      }
+    ],
+    "after": [],
+    "request": 218
+  },
+  {
+    "name": "Q5",
+    "status": "Passed",
+    "before": [
+      {
+        "first_name": "Noah",
+        "last_name": "Bennett",
+        "order_id": 501,
+        "total_area": "1200.000",
+        "completed_date": "2026-11-12 09:26:27",
+        "agreed_price": "11850.00"
+      },
+      {
+        "first_name": "Ethan",
+        "last_name": "Brooks",
+        "order_id": 506,
+        "total_area": "1200.000",
+        "completed_date": "2026-11-02 09:26:27",
+        "agreed_price": "10000.00"
+      }
+    ],
+    "after": [
+      {
+        "first_name": "Ethan",
+        "last_name": "Brooks",
+        "order_id": 508,
+        "total_area": "1300.000",
+        "completed_date": "2026-12-13 09:29:46",
+        "agreed_price": "8000.00"
+      }
+    ]
+  },
+  {
+    "name": "Q2-Q3",
+    "status": "Passed",
+    "before": "Maya appeared with 3 requests; quote 401 was unaccepted (verified in first browser pass).",
+    "after": {
+      "windowShoppers": [],
+      "acceptedSale": {
+        "first_name": "Maya",
+        "last_name": "Alvarez",
+        "request_id": 201,
+        "service_address": "101 Demo Lane, Raleigh, NC 27601",
+        "accepted_at": "2026-12-13 09:29:45",
+        "total_quoted_price": "1600.00",
+        "scheduled_start_at": "2026-12-14 09:26:27"
+      }
+    },
+    "note": "Acceptance returned HTTP 201; corrected the harness expectation of HTTP 200. The shared run also accepted Priya quotes for Q6 and Q7, so the final monthly report has three new sales (2 to 5).",
+    "beforeMonthlySales": 2,
+    "afterMonthlySales": 5
+  },
+  {
+    "name": "Q6",
+    "status": "Passed",
+    "before": [
+      {
+        "product_id": 6,
+        "product_name": "Waterproof Vinyl Plank",
+        "total_installed_area": "1900.000"
+      },
+      {
+        "product_id": 4,
+        "product_name": "Natural Engineered Oak",
+        "total_installed_area": "1600.000"
+      },
+      {
+        "product_id": 3,
+        "product_name": "Classic Solid Oak",
+        "total_installed_area": "1200.000"
+      },
+      {
+        "product_id": 5,
+        "product_name": "Oak Look Laminate",
+        "total_installed_area": "750.000"
+      },
+      {
+        "product_id": 7,
+        "product_name": "Gray Porcelain Tile",
+        "total_installed_area": "270.000"
+      },
+      {
+        "product_id": 2,
+        "product_name": "Demo Oak",
+        "total_installed_area": "0.000"
+      }
+    ],
+    "after": [
+      {
+        "product_id": 6,
+        "product_name": "Waterproof Vinyl Plank",
+        "total_installed_area": "1900.000"
+      },
+      {
+        "product_id": 4,
+        "product_name": "Natural Engineered Oak",
+        "total_installed_area": "1600.000"
+      },
+      {
+        "product_id": 3,
+        "product_name": "Classic Solid Oak",
+        "total_installed_area": "1200.000"
+      },
+      {
+        "product_id": 5,
+        "product_name": "Oak Look Laminate",
+        "total_installed_area": "750.000"
+      },
+      {
+        "product_id": 7,
+        "product_name": "Gray Porcelain Tile",
+        "total_installed_area": "270.000"
+      },
+      {
+        "product_id": 2,
+        "product_name": "Demo Oak",
+        "total_installed_area": "200.000"
+      }
+    ],
+    "order": 516
+  },
+  {
+    "name": "Q7",
+    "status": "Passed",
+    "before": [
+      {
+        "order_id": 514,
+        "first_name": "Sofia",
+        "last_name": "Rivera",
+        "product_name": "Gray Porcelain Tile",
+        "estimated_quantity": "100.000",
+        "actual_quantity_used": "111.000",
+        "percentage_difference": "11.00",
+        "additional_cost": "44.00"
+      },
+      {
+        "order_id": 503,
+        "first_name": "Lucas",
+        "last_name": "Morgan",
+        "product_name": "Oak Look Laminate",
+        "estimated_quantity": "472.500",
+        "actual_quantity_used": "520.000",
+        "percentage_difference": "10.05",
+        "additional_cost": "154.38"
+      },
+      {
+        "order_id": 513,
+        "first_name": "Sofia",
+        "last_name": "Rivera",
+        "product_name": "Gray Porcelain Tile",
+        "estimated_quantity": "100.000",
+        "actual_quantity_used": "110.000",
+        "percentage_difference": "10.00",
+        "additional_cost": "40.00"
+      }
+    ],
+    "after": [
+      {
+        "order_id": 514,
+        "first_name": "Sofia",
+        "last_name": "Rivera",
+        "product_name": "Gray Porcelain Tile",
+        "estimated_quantity": "100.000",
+        "actual_quantity_used": "111.000",
+        "percentage_difference": "11.00",
+        "additional_cost": "44.00"
+      },
+      {
+        "order_id": 503,
+        "first_name": "Lucas",
+        "last_name": "Morgan",
+        "product_name": "Oak Look Laminate",
+        "estimated_quantity": "472.500",
+        "actual_quantity_used": "520.000",
+        "percentage_difference": "10.05",
+        "additional_cost": "154.38"
+      },
+      {
+        "order_id": 517,
+        "first_name": "Priya",
+        "last_name": "Chen",
+        "product_name": "Demo Oak",
+        "estimated_quantity": "100.000",
+        "actual_quantity_used": "110.000",
+        "percentage_difference": "10.00",
+        "additional_cost": "40.00"
+      },
+      {
+        "order_id": 513,
+        "first_name": "Sofia",
+        "last_name": "Rivera",
+        "product_name": "Gray Porcelain Tile",
+        "estimated_quantity": "100.000",
+        "actual_quantity_used": "110.000",
+        "percentage_difference": "10.00",
+        "additional_cost": "40.00"
+      }
+    ],
+    "order": 517
+  },
+  {
+    "name": "Q1",
+    "status": "Blocked",
+    "reason": "Report not implemented on combined branch; seed controls verified separately."
+  },
+  {
+    "name": "Q8",
+    "status": "Blocked",
+    "reason": "Report not implemented on combined branch; seed controls verified separately."
+  },
+  {
+    "name": "Q9",
+    "status": "Blocked",
+    "reason": "Report not implemented on combined branch; seed controls verified separately."
+  },
+  {
+    "name": "Q10",
+    "status": "Blocked",
+    "reason": "Report not implemented on combined branch; seed controls verified separately."
+  }
+]

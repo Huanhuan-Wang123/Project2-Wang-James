@@ -1,73 +1,47 @@
 # Dashboard demonstration data
 
-This guide describes the fictional data in [`sql/demo-seed.sql`](../sql/demo-seed.sql). It is intended for the local installation test only. The seed is guarded so it runs only when the selected database is `project2_demo_test`, and rerunning it replaces only its fixed demo IDs.
+Use [the test plan and results](test-database-checklist.md) for the complete procedure, expected outcomes, screenshots, and outstanding work.
 
-The seed creates five fictional clients:
+## Prepare a new test database
 
-| Client | Purpose | Records |
+Create an empty database named `project2_demo_test_<digits>` with `utf8mb4`, using an unused numeric suffix. Select it and import these files in order:
+
+1. `schema.sql`
+2. `sql/auth-schema.sql`
+3. `products.sql`
+4. `sql/demo-seed.sql`
+
+The seed accepts only `project2_demo_test` or `project2_demo_test_<digits>`. It does not switch databases or delete existing clients. It refuses a populated client dataset. For a repeat run, use a fresh database; do not reset an existing database containing work you want to keep. If an import fails after creating the helper procedure, inspect the error before removing that procedure or retrying.
+
+## Seed contents
+
+| Client | ID | Demonstration |
 | --- | --- | --- |
-| Maya Alvarez | Window shopper | Three requests and no accepted quote |
-| Noah Bennett | Best and excellent customer | Two completed, paid projects; one large 1,200 sq ft project |
-| Priya Chen | Registered but inactive | No project requests |
-| Lucas Morgan | Problem customer | Two completed projects with overdue unpaid bills |
-| Sofia Rivera | Live workflow demonstration | One accepted quote and scheduled installation |
+| Maya Alvarez | 101 | Three requests, no accepted quote |
+| Noah Bennett | 102 | Two paid projects, $15,675 total, payments in 6 and 9 hours; 1,200 sq ft project |
+| Priya Chen | 103 | No requests; link a login before her website test |
+| Lucas Morgan | 104 | Two historical overdue unpaid bills |
+| Sofia Rivera | 105 | Scheduled installation covering both rooms; completed 9%, 10%, 11% material controls and 6-, 7-, 8-day bill controls |
+| Ethan Brooks | 106 | Two paid projects, $11,800 total, 24- and 25-hour payments; second 1,200 sq ft project and scheduled 1,300 sq ft project |
+| Grace Patel | 107 | Three unpaid bills aged 9, 10, 11 days; pay bill 607 for the overdue cure-window demonstration |
 
-## Run the seed
+Fresh counts: **7 clients, 17 requests, 19 rooms, 17 quotes, 14 orders, 12 bills, 4 payments**. Product 2 has zero installed area. Historical dates derive from a single seed anchor printed by the import. At that anchor, a bill exactly seven days old is not yet older than seven days.
 
-Keep the Node app running if you want to use the website while seeding. From `C:\Project2-install-test`, run the following command in PowerShell:
+Query 7 aggregates by order and product: Noah's two product-3 lines yield 8.75% together. Separate orders 512, 513, and 514 provide unambiguous 9%, 10%, and 11% cases. Orders 501 and 506 tie for largest completed installation at 1,200 sq ft.
+
+## Verify and use the website
+
+From the repository root in a dedicated PowerShell terminal, select your new database through the environment. This leaves the existing `.env` file unchanged:
 
 ```powershell
-$mysql = 'C:\xampp\mysql\bin\mysql.exe'
-Get-Content -Raw sql\demo-seed.sql | & $mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --database=project2_demo_test
+$env:DB_NAME = 'project2_demo_test_20261213' # Replace with your newly created database name.
+node scripts/verify-demo-data.js
+npm.cmd run setup-auth
+npm.cmd start
 ```
 
-The command does not include a password. If your local MySQL account requires one, omit the password from chat and add `--password` interactively in your own terminal. The script itself refuses to run against another selected database.
+Run the verifier before making website changes. Create Anna's login and link seeded client IDs through the setup prompts; repeat setup for each required client. The SQL seed contains no login credentials. Use fictional demo cards and separate browser sessions for Anna and clients.
 
-The final verification rows should report 5 clients, 8 requests, 8 quotes, 5 orders, 4 bills, and 2 payments. The script does not create `auth_accounts` rows for the fictional clients and contains no password hashes or database credentials.
+Open <http://127.0.0.1:3000/login.html>. Queries 2-7 are implemented on the combined test branch. Queries 1 and 8-10 still lack website reports; their SQL/data checks must not be recorded as completed website demonstrations.
 
-## Client logins without repository secrets
-
-Use the website registration form for a new disposable client, selecting `demo-visa` or `demo-mastercard`. Enter the username and password directly in the browser. The password is hashed by the application and never belongs in this repository.
-
-To sign in as one of the seeded historical clients, run `npm.cmd run setup-auth` in an interactive terminal after seeding. Anna already exists, so the script will leave her account unchanged and list clients without accounts. Choose a seeded client ID, such as 102 for Noah or 104 for Lucas, then enter the username and password directly at the prompts. Repeat the command for another client if needed. Do not put those passwords in SQL, `.env`, Markdown, or chat.
-
-## Before-and-after website demonstrations
-
-Before seeding, Anna’s dashboard should show zero requests, quotes, orders, and bills. After seeding, sign in as Anna and refresh [the dashboard](http://127.0.0.1:3000/dashboard.html). The Work section should show 8 requests, 8 quotes, 5 orders, and 4 bills; the Clients section should show the five fictional clients.
-
-Use the Reports section to demonstrate the implemented reports:
-
-1. **Window Shoppers** should list Maya Alvarez with 3 requests.
-2. **This Month’s Flooring Sales** should return one sale for November 2026: Noah Bennett’s request 204, quote 404, accepted at `2026-11-05 10:00:00`, total `$11,850.00`.
-3. **Registered but Inactive Clients** should list Priya Chen.
-
-The seeded order and billing pages provide additional demonstrations:
-
-- Open Noah’s completed order and paid bill to show installed areas, the historical bill, and its payment record.
-- Open Lucas’s bills 603 and 604 to show unpaid historical billing records. The dates are more than seven days before the current test date, so they are suitable for overdue analysis.
-- Open Sofia’s scheduled order 505. As Anna, start the installation, save actual quantities and areas, complete it, and issue the bill. This demonstrates the scheduled → in progress → completed → billed flow.
-- Sign in as a seeded client after linking an account. The client can view only that client’s requests, quotes, orders, and bills. A client can pay a current bill with the registered demo card; no real payment details are used.
-
-## Scenario coverage and expected results
-
-The teammate task list is recorded in [`sql.txt`](../sql.txt). The seed covers all ten scenarios so their SQL can be tested even where the website report is not yet implemented.
-
-| Query | Seeded evidence | Expected result |
-| --- | --- | --- |
-| 1. Best Customers | Noah has two completed paid orders | Noah, 2 projects, `$15,675.00` paid |
-| 2. Window Shoppers | Maya has 3 requests and no accepted quote | Maya, 3 requests |
-| 3. This Month’s Flooring Sales | Quote 404 accepted in November 2026 | Noah, request 204, `$11,850.00` |
-| 4. Registered but Inactive | Priya has no requests | Priya |
-| 5. Largest Flooring Project | Order 501 has 1,200 installed sq ft | Noah, order 501, 1,200 sq ft, `$11,850.00` |
-| 6. Most Popular Flooring Materials | Completed orders record installed areas by product | Product 3 leads with 1,200 sq ft |
-| 7. Material Cost Analysis | Orders 501 and 503 have material use at least 10% above estimate | Noah product 3 great room line: 945 estimated, 1,039.5 actual, 10.00% overrun; Lucas product 5 line: 472.5 estimated, 520 actual, 10.05% overrun |
-| 8. Overdue Bills | Lucas bills 603 and 604 are unpaid and historical | Bills 603 and 604 |
-| 9. Problem Customers | Lucas has two overdue bills and no overdue payment | Lucas |
-| 10. Excellent Customers | Noah’s two bills were paid 6 and 9 hours after issue | Noah, 2 bills, `$15,675.00`, average 7.5 hours |
-
-## Implementation status
-
-The current website implements Query 2 at `/api/anna/reports/window-shoppers`, Query 3 at `/api/anna/reports/monthly-sales`, and Query 4 at `/api/anna/reports/inactive-clients`. The other seven task-list queries are not exposed as dashboard API routes or website report panels yet: Best Customers, Largest Flooring Project, Most Popular Flooring Materials, Material Cost Analysis, Overdue Bills, Problem Customers, and Excellent Customers. The seed supplies data for them, but it does not pretend those reports are implemented.
-
-The application workflows for registration, requests, quotes, quote acceptance, installations, bills, bill revisions, disputes, and payments are implemented in the current code. A seed-created historical record bypasses those UI actions intentionally so the reports have stable historical dates. Use Sofia’s scheduled order for an end-to-end live workflow demonstration.
-
+The December 13 automated run used `project2_demo_test_20261213`. That database now contains the recorded website actions, so a fresh run needs another suffix. Disposable run credentials are stored only in the ignored `.local-tests/test-credentials.json`. Existing databases and the repository's `.env` were preserved.

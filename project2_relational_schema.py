@@ -1,7 +1,7 @@
 """Generate a readable relational schema PDF for the current website database.
 
 Run with:
-    .venv/Scripts/python.exe project2_relational_schema.py project2_relational_schema.pdf
+    python project2_relational_schema.py project2_relational_schema.pdf
 
 Rows marked [app] describe checks performed by the website transaction routes;
 the remaining keys and checks come from schema.sql or sql/auth-schema.sql.
@@ -9,13 +9,15 @@ the remaining keys and checks come from schema.sql or sql/auth-schema.sql.
 
 from pathlib import Path
 import argparse
+import re
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether
 
 
 SCHEMA = [
@@ -75,11 +77,11 @@ SCHEMA = [
         ("total_quoted_price", "DECIMAL(12,2)", "NO", "", "equals cost + adjustment"),
         ("proposed_start_date", "DATETIME", "NO", "", ""), ("proposed_end_date", "DATETIME", "YES", "", "CHECK >= start"),
         ("note", "TEXT", "YES", "", ""), ("accepted_at", "DATETIME", "YES", "", "CHECK >= quote_at"),
-        ("accepted_request_id", "INT UNSIGNED GENERATED", "YES", "UQ", "accepted_request_id when accepted"),
+        ("accepted_request_id", "INT UNSIGNED GENERATED", "YES", "UQ", "request_id when accepted_at IS NOT NULL; otherwise NULL"),
     ], "UNIQUE (request_id, quote_id); UNIQUE accepted_request_id gives at most one accepted quote/request."),
     ("quote_items", "quote_item_id", [
         ("quote_item_id", "INT UNSIGNED", "NO", "PK", "AUTO_INCREMENT"), ("quote_id", "INT UNSIGNED", "NO", "FK", "quotes.quote_id"),
-        ("product_id", "INT UNSIGNED", "YES", "FK", "required for material"), ("room_id", "INT UNSIGNED", "YES", "FK", "required for material"),
+        ("product_id", "INT UNSIGNED", "YES", "FK", "products.product_id; required for material by CHECK"), ("room_id", "INT UNSIGNED", "YES", "FK", "request_rooms.room_id; [app] required for material"),
         ("item_type", "VARCHAR(24)", "NO", "", "enum CHECK"), ("quantity", "DECIMAL(12,3)", "YES", "", "CHECK > 0 when supplied"),
         ("quantity_unit", "VARCHAR(30)", "YES", "", ""), ("unit_price", "DECIMAL(12,4)", "YES", "", "CHECK >= 0 when supplied"),
         ("line_amount", "DECIMAL(12,2)", "NO", "", "discount <= 0, otherwise >= 0"), ("waste_percent", "DECIMAL(5,2)", "YES", "", "material only, 0..100"),
@@ -98,7 +100,7 @@ SCHEMA = [
         ("status", "VARCHAR(18)", "NO", "", "scheduled/in_progress/completed/canceled"),
         ("actual_installation_date", "DATE", "YES", "", ""), ("completed_date", "DATETIME", "YES", "", "required when completed"),
         ("completion_note", "TEXT", "YES", "", ""),
-    ], "UNIQUE request_id and accepted_quote_id; [app] acceptance creates one order."),
+    ], "UNIQUE request_id, accepted_quote_id, and (request_id, order_id); [app] acceptance creates one order."),
     ("order_items", "order_item_id", [
         ("order_item_id", "INT UNSIGNED", "NO", "PK", "AUTO_INCREMENT"), ("order_id", "INT UNSIGNED", "NO", "FK composite", "installation_orders(request_id, order_id)"),
         ("request_id", "INT UNSIGNED", "NO", "FK composite", "installation_orders + request_rooms"), ("room_id", "INT UNSIGNED", "NO", "FK composite", "request_rooms(request_id, room_id)"),
@@ -114,7 +116,7 @@ SCHEMA = [
         ("bill_version_id", "INT UNSIGNED", "NO", "PK", "AUTO_INCREMENT"), ("bill_id", "INT UNSIGNED", "NO", "FK", "bills.bill_id"),
         ("version_number", "INT UNSIGNED", "NO", "", "CHECK >= 1"), ("created_at", "DATETIME", "NO", "", ""),
         ("total_amount", "DECIMAL(12,2)", "NO", "", "CHECK >= 0"),
-    ], "UNIQUE (bill_id, version_number); [app] initial bill version is created with a bill and revisions preserve previous versions."),
+    ], "UNIQUE (bill_id, version_number) and (bill_id, bill_version_id); [app] initial bill version is created with a bill and revisions preserve previous versions."),
     ("bill_items", "bill_item_id", [
         ("bill_item_id", "INT UNSIGNED", "NO", "PK", "AUTO_INCREMENT"), ("bill_version_id", "INT UNSIGNED", "NO", "FK", "bill_versions.bill_version_id"),
         ("item_type", "VARCHAR(24)", "NO", "", "enum CHECK"), ("description", "TEXT", "YES", "", ""),
@@ -133,8 +135,15 @@ SCHEMA = [
 ]
 
 
+def schema_definitions():
+    """Read versioned DDL so every key and check is included in the PDFs."""
+    root = Path(__file__).resolve().parent
+    text = '\n'.join((root / name).read_text(encoding='utf-8') for name in ('schema.sql', 'sql/auth-schema.sql'))
+    return dict(re.findall(r'CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\((.*?)\) ENGINE=', text, re.S))
+
+
 def paragraph(text, style):
-    return Paragraph(text.replace("&", "&amp;"), style)
+    return Paragraph(escape(text), style)
 
 
 def page_header(canvas, doc):
@@ -156,12 +165,13 @@ def main():
     table_title = ParagraphStyle("table_title", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=12, leading=14, textColor=colors.HexColor("#0B7285"), spaceBefore=4, spaceAfter=4)
     cell = ParagraphStyle("cell", parent=styles["BodyText"], fontSize=7.2, leading=8.5, textColor=colors.HexColor("#17324D"))
     small = ParagraphStyle("small", parent=cell, fontSize=7, leading=8)
-    story = [Paragraph("Current website relational schema", title), Paragraph("Source of truth compared: schema.sql, sql/auth-schema.sql, live metadata in project2_demo_test, and application route checks. PK = primary key, FK = foreign key, UQ = unique key. [app] marks rules enforced by the website workflow rather than by a standalone table constraint.", intro)]
-    groups = [("Authentication and core entities", SCHEMA[:7]), ("Quotes, negotiation and installation", SCHEMA[7:11]), ("Billing, revisions and settlement", SCHEMA[11:])]
+    definitions = schema_definitions()
+    story = [Paragraph("Current website relational schema", title), Paragraph("Source of truth: schema.sql and sql/auth-schema.sql; checked against the isolated MariaDB test installation. PK = primary key, FK = foreign key, UQ = unique key. [app] marks rules enforced by the website workflow. Exact SQL keys and checks appear beneath each table.", intro)]
+    groups = [("Authentication and core entities", SCHEMA[:7]), ("Quotes, negotiation and installation", SCHEMA[7:12]), ("Billing, revisions and settlement", SCHEMA[12:])]
     for gi, (group, tables) in enumerate(groups):
         story.append(Paragraph(group, table_title))
         for name, pk, rows, constraints in tables:
-            story.append(Paragraph(name, table_title))
+            section = [Paragraph(name, table_title)]
             data = [[paragraph("Column", cell), paragraph("Type", cell), paragraph("Null", cell), paragraph("Key", cell), paragraph("Constraint / reference", cell)]]
             data.extend([[paragraph(r[0], cell), paragraph(r[1], cell), paragraph(r[2], cell), paragraph(r[3], cell), paragraph(r[4] or "", small)] for r in rows])
             table = Table(data, colWidths=[1.65*inch, 1.55*inch, .45*inch, 1.15*inch, 5.35*inch], repeatRows=1)
@@ -171,7 +181,13 @@ def main():
                 ("LEFTPADDING", (0,0), (-1,-1), 5), ("RIGHTPADDING", (0,0), (-1,-1), 5),
                 ("TOPPADDING", (0,0), (-1,-1), 3), ("BOTTOMPADDING", (0,0), (-1,-1), 3),
             ]))
-            story.extend([table, Paragraph("<b>Table constraints:</b> " + constraints, small), Spacer(1, 7)])
+            section.extend([table, Paragraph("<b>Workflow / summary:</b> " + escape(constraints), small)])
+            for line in definitions[name].splitlines():
+                line = line.strip().rstrip(',')
+                if line.startswith(('PRIMARY KEY', 'FOREIGN KEY', 'UNIQUE', 'CHECK', 'KEY ', 'CONSTRAINT')):
+                    section.append(paragraph(line, small))
+            section.append(Spacer(1, 10))
+            story.append(KeepTogether(section))
         if gi < len(groups) - 1:
             story.append(PageBreak())
     doc = SimpleDocTemplate(str(args.output), pagesize=landscape((14*inch, 8.5*inch)), rightMargin=36, leftMargin=36, topMargin=52, bottomMargin=32, title="Project 2 Current Website Relational Schema")

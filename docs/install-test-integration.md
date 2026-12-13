@@ -1,5 +1,7 @@
 # Installation-test integration review
 
+This records the original import. For subsequent report, seed, and diagram changes and current testing results, use [the test checklist](test-database-checklist.md).
+
 Compared on December 13, 2026. Branch: `integrate/install-test`, based on
 `5809af3`, the local `main` commit at integration time.
 
