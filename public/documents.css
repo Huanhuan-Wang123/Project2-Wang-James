@@ -1,0 +1,48 @@
+/* Shared layout for quotes and bills. */
+.document-page .shell { max-width: 960px; }
+.document-page article {
+  background: #fffefb;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(18px, 4vw, 40px);
+  overflow-wrap: anywhere;
+}
+.document-page article p:empty { display: none; }
+.document-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.document-heading h1 { margin: 12px 0 6px; font-size: 32px; }
+.document-heading p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.document-heading a, .document-page summary { color: var(--green); font-weight: 600; }
+.amount { text-align: right; font-size: 14px; color: var(--muted); min-width: 0; }
+.amount strong { display: block; margin: 5px 0; font-size: 30px; color: var(--ink); letter-spacing: -1px; }
+.amount label { margin-top: 14px; text-align: left; }
+.document-page h2 { font-size: 19px; margin: 24px 0 10px; }
+.document-page details { border-top: 1px solid var(--line); margin-top: 18px; }
+.document-page summary { padding: 16px 0 0; cursor: pointer; }
+.document-page details[open] summary { margin-bottom: 14px; }
+.document-page .table-scroll { margin: 16px 0 22px; }
+.document-page .button-link { display: inline-block; }
+.document-page tfoot { background: #edf2e8; font-weight: 600; }
+.document-page td, .amount { font-variant-numeric: tabular-nums; }
+#events > div, #negotiation-body > div { padding: 14px 0; border-top: 1px solid var(--line); }
+#events strong, #negotiation-body strong { color: var(--muted); font-size: 13px; }
+#events p, #negotiation-body p, #quote-note { white-space: pre-wrap; margin: 6px 0 0; line-height: 1.5; }
+#quote-start { margin: 6px 0 12px; }
+#customer-response #message-form { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+#customer-response button { margin-top: 6px; }
+#customer-response #response-result:empty { display: none; }
+#order-link-row { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .document-page .shell { padding: 16px 10px; }
+  .document-heading { align-items: flex-start; flex-direction: column; }
+  .amount { text-align: left; max-width: 100%; }
+  .document-page article th, .document-page article td { padding: 10px 6px; }
+  .document-page .items-table { min-width: 0; }
+}

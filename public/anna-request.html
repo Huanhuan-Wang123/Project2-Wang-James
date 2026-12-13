@@ -19,16 +19,17 @@
         <p class="eyebrow">ANNA / PROJECT REQUESTS</p>
         <h1>Project request</h1>
         <p class="intro">Review the client’s request, prepare a quote, or explain why you’re declining the work.</p>
-      </div><a class="button-link secondary" href="/dashboard.html">Back to Dashboard</a>
-    </header>
-    <section class="lookup-panel request-lookup">
-      <div>
-        <h2>Find a request</h2>
-        <p>Enter the request ID shown on your dashboard.</p>
       </div>
-      <form id="lookup"><label>Request ID<input name="request_id" type="number" min="1" max="4294967295"
-            step="1" required></label><button type="submit">View Request</button></form>
-    </section>
+    </header>
+    <details class="lookup-options" open>
+      <summary>Find a request by ID</summary>
+      <section class="lookup-panel request-lookup">
+        <form id="lookup">
+          <label>Request ID<input name="request_id" type="number" min="1" max="4294967295" step="1" required></label>
+          <button type="submit">View Request</button>
+        </form>
+      </section>
+    </details>
     <div class="feedback">
       <p id="status" role="status"></p>
     </div>
@@ -150,20 +151,8 @@
           <p class="helper">Add a line for each room’s flooring. Add separate lines for labor, other charges, and discounts.</p>
           <div id="quote-lines"></div><button id="add-quote-line" class="secondary" type="button">+ Add Line
             Item</button>
+          <p id="missing-rooms" class="helper"></p>
           <p id="quote-line-status" role="status"></p>
-          <fieldset id="summary-costs" class="form-block">
-            <legend>Quote totals</legend>
-            <p class="helper">Enter totals here for a simple quote. Use a negative number for a discount.
-              If you add a line item, only the line items count toward the total.</p>
-            <div class="fields-grid three">
-              <label>Material cost ($)<input name="estimated_material_cost" type="number" min="0" step="0.01"
-                  value="0" required></label>
-              <label>Labor cost ($)<input name="estimated_labor_cost" type="number" min="0" step="0.01"
-                  value="0" required></label>
-              <label>Other charges or discounts ($)<input name="other_charges_or_discount" type="number"
-                  step="0.01" value="0" required></label>
-            </div>
-          </fieldset>
         </fieldset>
         <div class="builder-actions">
           <div><span>Draft total</span><strong id="draft-total">$0.00</strong></div>
@@ -289,19 +278,17 @@
       // Enable quote submission based on the current request and the draft fields.
       function updateDraft() {
         const rows = [...quoteLines.children];
-        document.querySelector('#summary-costs').hidden = rows.length > 0;
-        for (const input of document.querySelectorAll('#summary-costs input'))
-          input.required = rows.length === 0;
         let cents = 0;
-        if (rows.length) {
-          rows.forEach((row, index) => {
-            row.querySelector('h4').textContent = `Line item ${index + 1}`;
-            cents += Math.round(Number(row.querySelector('[name="line_amount"]').value || 0) * 100);
-          });
-        } else {
-          for (const input of document.querySelectorAll('#summary-costs input'))
-            cents += Math.round(Number(input.value || 0) * 100);
-        }
+        rows.forEach((row, index) => {
+          row.querySelector('h4').textContent = `Line item ${index + 1}`;
+          cents += Math.round(Number(row.querySelector('[name="line_amount"]').value || 0) * 100);
+        });
+        const covered = new Set(rows.filter(row => row.querySelector('[name=item_type]').value === 'material')
+          .map(row => row.querySelector('[name=room_id]').value));
+        const missing = requestRooms.filter(room => !covered.has(String(room.room_id)));
+        document.querySelector('#missing-rooms').textContent = missing.length
+          ? 'Add flooring material for ' + missing.map(room => room.room_name).join(', ') + '.' : '';
+        saveButton.disabled = quoteSaving || quoteSaved || missing.length > 0;
         document.querySelector('#draft-total').textContent = formatMoney(cents / 100);
         document.querySelector('#builder-preview').textContent =
           quoteSaved ? 'Quote saved' : (rows.length ? `Draft · ${rows.length} ${rows.length === 1 ? 'item' : 'items'}` : 'New quote');
@@ -338,7 +325,7 @@
             const row = document.createElement('tr');
             for (const text of
                    [`#${q.quote_id}`, formatMoney(q.total_quoted_price),
-                     q.accepted_at ? `Accepted · ${q.accepted_at}` : 'Not accepted']) {
+                     q.accepted_at ? `Accepted · ${q.accepted_at}` : q.rejected ? 'Rejected' : 'Not accepted']) {
               const td = document.createElement('td');
               td.textContent = text;
               row.append(td);
@@ -424,7 +411,7 @@
         } finally {
           quoteSaving = false;
           draftFields.disabled = quoteSaved;
-          saveButton.disabled = quoteSaved;
+          updateDraft();
           document.querySelector('#lookup button').disabled = false;
           loadExistingQuotes();
         }
@@ -611,7 +598,7 @@
       }
 
       function dateOnly(value) {
-        return value ? String(value).slice(0, 10) : null;
+        return value ? Auth.formatDate(String(value).slice(0, 10)) : null;
       }
 
       // Load request details and its rooms before opening the quote editor.
@@ -662,9 +649,10 @@
           addDetail(summary, 'Preferred start date', dateOnly(request.preferred_start_date));
           addDetail(summary, 'Preferred end date', dateOnly(request.preferred_end_date));
           addDetail(summary, 'Client’s budget', formatMoney(request.proposed_budget));
-          addDetail(summary, 'Total requested area (sq. ft.)', request.total_requested_area_sqft);
+          addDetail(summary, 'Total area (ft²)', Number(request.total_requested_area_sqft).toLocaleString('en-US'));
           addDetail(summary, 'Notes', request.notes);
           details.append(summary);
+          Auth.showPhotos(details, request);
 
           const roomGrid = document.querySelector('#rooms-container');
 
@@ -679,9 +667,11 @@
             addDetail(fields, 'Room ID', room.room_id);
             addDetail(fields, 'Length (ft)', room.length_ft);
             addDetail(fields, 'Width (ft)', room.width_ft);
-            addDetail(fields, 'Area (sq. ft.)', room.area_sqft);
+            addDetail(fields, 'Area (ft²)', Number(room.area_sqft).toLocaleString('en-US'));
             addDetail(fields, 'Flooring product', room.product_name);
-            addDetail(fields, 'Catalog price', `$${room.unit_price} / ${room.pricing_unit}`);
+            addDetail(fields, 'Catalog price', `${Number(room.unit_price).toLocaleString('en-US', {
+              style: 'currency', currency: 'USD', maximumFractionDigits: 4
+            })}/${room.pricing_unit === 'sqft' ? 'ft²' : room.pricing_unit}`);
             addDetail(fields, 'Existing flooring', room.current_floor_type);
             addDetail(fields, 'Removal requested', Number(room.removal_required) ? 'Yes' : 'No');
             addDetail(fields, 'Installation preference', room.installation_preference);
@@ -712,6 +702,7 @@
             request.proposed_budget == null ? 'Not specified' : formatMoney(request.proposed_budget);
           document.querySelector('#request-info-preview').textContent = `Client #${request.client_id}`;
           document.querySelector('#request-rooms-preview').textContent = roomCount;
+          document.querySelector('.lookup-options').open = false;
           document.querySelector('#request-content').hidden = false;
           resetSaveState();
           quoteForm.reset();

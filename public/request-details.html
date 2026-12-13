@@ -10,14 +10,15 @@
 </head>
 
 <body class="account-page">
-  <main>
+  <main class="request-page">
     <h1>Project request</h1>
     <p id="status" role="status">Loading...</p>
     <section id="summary" class="account-card" hidden></section>
+    <section id="related" class="account-card" hidden></section>
     <div id="rooms"></div>
     <form id="cancel-request" method="post" data-success-redirect="/dashboard.html" hidden>
       <input type="hidden" name="confirmed" value="yes">
-      <button type="submit">Cancel Request</button>
+      <button type="submit" class="secondary">Cancel Request</button>
       <p data-form-feedback role="status"></p>
     </form>
   </main>
@@ -42,14 +43,22 @@
           throw new Error('No rooms recorded.');
         const summary = document.querySelector('#summary');
         summary.hidden = false;
+        document.querySelector('h1').textContent = `Request #${id}`;
+        const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
         for (const [label, value] of [
-               ['Request', id], ['Status', request.request_status], ['Address', request.service_address],
-               ['Preferred start', String(request.preferred_start_date).slice(0, 10)],
-               ['Budget', request.proposed_budget]]) {
+               ['Status', request.request_status], ['Address', request.service_address],
+               ['Preferred start', Auth.formatDate(request.preferred_start_date.slice(0, 10))],
+               ['Budget', money.format(request.proposed_budget)]]) {
           const p = document.createElement('p');
           p.textContent = `${label}: ${value}`;
           summary.append(p);
         }
+        if (request.notes) {
+          const notes = document.createElement('p');
+          notes.textContent = 'Notes: ' + request.notes;
+          summary.append(notes);
+        }
+        Auth.showPhotos(summary, request);
         if (request.rejection_reason) {
           const reason = document.createElement('p');
           reason.textContent = `Reason from Anna: ${request.rejection_reason}`;
@@ -61,7 +70,7 @@
           const h = document.createElement('h2');
           h.textContent = room.room_name;
           const p = document.createElement('p');
-          p.textContent = `${room.product_name} · ${room.area_sqft} ft² · Removal: ${
+          p.textContent = `${room.product_name} · ${Number(room.area_sqft).toLocaleString('en-US')} ft² · Removal: ${
             Number(room.removal_required) ? 'Yes' : 'No'}`;
           card.append(h, p);
           document.querySelector('#rooms').append(card);
@@ -78,6 +87,42 @@
           cancelForm.hidden = false;
         }
         status.textContent = '';
+        if (user.role !== 'client') return;
+
+        // Use the client's existing dashboard data to link this request to its history.
+        const board = await fetch('/api/dashboard', { cache: 'no-store' });
+        if (!board.ok) throw new Error('Could not load linked quotes and orders.');
+        const { quotes, orders } = await board.json();
+        const related = document.querySelector('#related');
+        const order = orders.find(o => String(o.request_id) === id);
+        const matches = quotes.filter(q => String(q.request_id) === id);
+        if (order || matches.length) {
+          related.hidden = false;
+          const heading = document.createElement('h2');
+          heading.textContent = order ? 'Order and quotes' : 'Quotes';
+          related.append(heading);
+        }
+        if (order) {
+          const link = document.createElement('a');
+          link.href = `/order-details.html?id=${order.order_id}`;
+          link.textContent = `View Order #${order.order_id}`;
+          link.className = 'action';
+          related.append(link);
+        }
+        for (const quote of matches) {
+          const row = document.createElement('p');
+          const link = document.createElement('a');
+          link.href = `/quote-details.html?id=${quote.quote_id}`;
+          link.textContent = `Review Quote #${quote.quote_id}`;
+          row.append(link, ` · ${money.format(quote.total_quoted_price)}`);
+          if (quote.accepted_at) row.append(' · Accepted');
+          else if (quote.rejected) row.append(' · Rejected');
+          else if (request.request_status === 'Open') {
+            const difference = Math.round(quote.total_quoted_price * 100) - Math.round(request.proposed_budget * 100);
+            if (difference > 0) row.append(` · ${money.format(difference / 100)} over budget`);
+          }
+          related.append(row);
+        }
       } catch (e) {
         status.textContent = e.message;
       }

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product catalog · Flooring</title>
+  <link rel="stylesheet" href="/account.css">
+  <script src="/auth.js"></script>
+</head>
+<body class="account-page">
+  <main class="request-page">
+    <div class="dashboard-heading">
+      <h1>Product catalog</h1>
+      <button id="add" type="button">Add Product</button>
+    </div>
+    <p>Price changes apply to new estimates. Saved quotes and orders keep their agreed prices.</p>
+    <p id="status" role="status">Loading products…</p>
+    <form id="editor" class="account-card request-fields" hidden>
+      <h2 class="wide"></h2>
+      <label>Product name<input name="product_name" maxlength="160" required></label>
+      <label>Flooring category<input name="flooring_type" maxlength="70" required></label>
+      <label>Manufacturer or brand<input name="manufacturer" maxlength="110" required></label>
+      <label>Material or style<input name="material" maxlength="110" required></label>
+      <label>Color<input name="color" maxlength="80" required></label>
+      <label>Pricing unit<input name="pricing_unit" maxlength="30" list="units" value="sqft" required></label>
+      <datalist id="units"><option>sqft</option><option>box</option><option>piece</option></datalist>
+      <label>Unit price ($)<input type="number" name="unit_price" min="0" max="99999999.9999" step="0.0001" required></label>
+      <label>Dimensions (optional)<input name="product_dimensions" maxlength="100" placeholder="12 × 24 inches"></label>
+      <label>Coverage per box (ft², optional)<input type="number" min="0.001" step="0.001" name="coverage_sqft_per_box"></label>
+      <label>Description (optional)<textarea name="description" maxlength="5000"></textarea></label>
+      <div class="wide tabs">
+        <button type="submit">Save Product</button>
+        <button class="secondary" id="cancel" type="button">Cancel</button>
+      </div>
+      <p class="wide" role="alert"></p>
+    </form>
+    <div id="catalog"></div>
+  </main>
+  <script>
+    (async () => {
+      if (!await Auth.require('anna')) return;
+      const editor = document.querySelector('#editor');
+      const catalog = document.querySelector('#catalog');
+      const add = document.querySelector('#add');
+      const status = document.querySelector('#status');
+      const error = editor.querySelector('[role=alert]');
+      const price = new Intl.NumberFormat('en-US', {
+        style: 'currency', currency: 'USD', maximumFractionDigits: 4
+      });
+
+      function edit(product) {
+        editor.reset();
+        editor.dataset.id = product?.product_id || '';
+        editor.querySelector('h2').textContent = product?.product_id ? 'Edit product' : 'New product';
+        for (const field of editor.querySelectorAll('[name]')) {
+          if (product) field.value = product[field.name] ?? '';
+        }
+        editor.hidden = !product;
+        catalog.hidden = !!product;
+        add.hidden = !!product;
+        status.textContent = error.textContent = '';
+        if (product) editor.elements.product_name.focus();
+        else add.focus();
+      }
+
+      async function load(message = '') {
+        const response = await fetch('/api/products');
+        if (!response.ok) throw new Error('Could not load products.');
+        const products = await response.json();
+        catalog.replaceChildren();
+        for (const product of products) {
+          const row = document.createElement('section');
+          row.className = 'catalog-item';
+          const info = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = product.product_name;
+          const details = document.createElement('div');
+          details.textContent = [product.flooring_type, product.manufacturer, product.color,
+            product.product_dimensions].filter(Boolean).join(' · ');
+          info.append(title, details);
+          const button = document.createElement('button');
+          button.className = 'secondary';
+          button.textContent = 'Edit';
+          button.setAttribute('aria-label', 'Edit ' + product.product_name);
+          button.onclick = () => edit(product);
+          row.append(info, price.format(product.unit_price) + '/' + product.pricing_unit, button);
+          catalog.append(row);
+        }
+        status.textContent = products.length ? message : 'Add the first product to get started.';
+      }
+
+      add.onclick = () => edit({ pricing_unit: 'sqft' });
+      document.querySelector('#cancel').onclick = () => edit(null);
+      editor.onsubmit = async event => {
+        event.preventDefault();
+        const buttons = editor.querySelectorAll('button');
+        buttons.forEach(button => button.disabled = true);
+        try {
+          const id = editor.dataset.id;
+          const response = await fetch('/api/anna/products' + (id ? '/' + id : ''), {
+            method: 'POST', body: new URLSearchParams(new FormData(editor))
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error);
+          edit(null);
+          await load('Product saved.');
+        } catch (e) {
+          (editor.hidden ? status : error).textContent = e.message;
+        } finally {
+          buttons.forEach(button => button.disabled = false);
+        }
+      };
+      await load().catch(e => status.textContent = e.message);
+    })();
+  </script>
+</body>
+</html>

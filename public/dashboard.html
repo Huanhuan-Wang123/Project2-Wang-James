@@ -8,37 +8,83 @@
   <script src="/auth.js"></script>
 </head>
 <body class="account-page">
-  <main>
-    <h1 id="heading">Your dashboard</h1>
-    <p id="intro"></p>
+  <main class="dashboard">
+    <header class="dashboard-heading">
+      <h1 id="heading">Dashboard</h1>
+      <div class="tabs">
+        <a id="new-request" class="action" href="/project-request.html" hidden>New Project Request</a>
+        <button id="refresh" class="secondary" type="button">Refresh</button>
+      </div>
+    </header>
+    <nav id="views" aria-label="Workspace" hidden>
+      <a href="#work">Work</a>
+      <a href="#reports">Reports</a>
+      <a href="#clients">Clients</a>
+      <a href="/catalog.html">Products</a>
+    </nav>
     <p id="status" role="status">Loading...</p>
+    <section id="sections" aria-label="Work"></section>
+    <section id="report-list" aria-label="Reports" hidden></section>
+    <section id="directory" aria-label="Clients" hidden></section>
 
-    <div class="tabs">
-      <a id="new-request" class="action" href="/project-request.html" hidden>New Project Request</a>
-      <button id="refresh" type="button">Refresh</button>
-    </div>
-
-    <!-- The script adds the dashboard tables here. -->
-    <div id="sections"></div>
+    <!-- Query 3 — moved into Anna's reports after Window Shoppers. -->
+    <details id="monthly-sales" class="account-card" hidden open>
+      <summary>3. This Month’s Flooring Sales</summary>
+      <form class="sales-filters">
+        <label>Month and year
+          <input type="month" name="period" min="1000-01" max="9999-12" required>
+        </label>
+        <label hidden>Month
+          <select name="month" disabled required></select>
+        </label>
+        <label hidden>Year
+          <input type="number" name="year" min="1000" max="9999" disabled required>
+        </label>
+        <button type="submit">View Sales</button>
+      </form>
+      <p role="status"></p>
+      <div id="sales-results"></div>
+    </details>
   </main>
 
   <script>
     (async () => {
-      // Load the signed-in user and choose the staff or client view.
+      // #region Signed-in user and dashboard controls
       const user = await Auth.require();
       if (!user) return;
 
       const staff = user.role === 'anna';
       document.querySelector('#heading').textContent = staff ? 'Anna’s workspace' : 'Your projects';
-      document.querySelector('#intro').textContent = staff
-        ? 'Manage customers, requests, quotes, installations and billing.'
-        : 'Track your requests, review quotes and follow your installation.';
+      const views = document.querySelector('#views');
+      const panels = {
+        work: document.querySelector('#sections'),
+        reports: document.querySelector('#report-list'),
+        clients: document.querySelector('#directory')
+      };
+
+      // Keep the selected workspace in the URL so Back and Reload work naturally.
+      function showView() {
+        const hash = location.hash.slice(1);
+        const active = staff && Object.hasOwn(panels, hash) ? hash : 'work';
+        for (const [name, panel] of Object.entries(panels)) {
+          panel.hidden = name !== active;
+        }
+        for (const tab of views.querySelectorAll('a')) {
+          if (tab.hash === '#' + active) tab.setAttribute('aria-current', 'page');
+          else tab.removeAttribute('aria-current');
+        }
+      }
+
+      views.hidden = !staff;
+      window.addEventListener('hashchange', showView);
+      showView();
       document.querySelector('#new-request').hidden = staff;
 
       const status = document.querySelector('#status'),
-        sections = document.querySelector('#sections'),
         refresh = document.querySelector('#refresh');
+      // #endregion
 
+      // #region Shared helpers for prices, links, and collapsible tables
       const money = v => v == null
         ? '—'
         : Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -51,7 +97,7 @@
       }
 
       // Render a collapsible table. Each inner array supplies the cells for one row.
-      function table(title, headers, rows, expanded = true) {
+      function table(panel, title, headers, rows, expanded = true) {
         const card = document.createElement('details');
         card.className = 'account-card';
         card.open = expanded;
@@ -65,56 +111,194 @@
           p.textContent = 'No records yet.';
           card.append(p);
         } else {
-          const wrap = document.createElement('div');
-          wrap.className = 'scroll';
-          const t = document.createElement('table'),
-            head = document.createElement('thead'),
-            tr = document.createElement('tr'),
-            body = document.createElement('tbody');
-
-          for (const h of headers) {
-            const th = document.createElement('th');
-            th.scope = 'col';
-            th.textContent = h;
-            tr.append(th);
-          }
-          head.append(tr);
-
-          for (const values of rows) {
-            const row = document.createElement('tr');
-            for (const value of values) {
-              const cell = document.createElement('td');
-              if (value instanceof Node) cell.append(value);
-              else cell.textContent = value ?? '—';
-              row.append(cell);
-            }
-            body.append(row);
-          }
-
-          t.append(head, body);
-          wrap.append(t);
-          card.append(wrap);
+          card.append(resultsTable(headers, rows));
         }
 
-        sections.append(card);
+        panel.append(card);
+      }
+
+      function resultsTable(headers, rows) {
+        const wrap = document.createElement('div');
+        wrap.className = 'scroll';
+        const t = document.createElement('table'),
+          head = document.createElement('thead'),
+          tr = document.createElement('tr'),
+          body = document.createElement('tbody');
+        for (const h of headers) {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = h;
+          tr.append(th);
+        }
+        head.append(tr);
+        for (const values of rows) {
+          const row = document.createElement('tr');
+          for (const [index, value] of values.entries()) {
+            const cell = document.createElement('td');
+            cell.dataset.label = headers[index];
+            if (value instanceof Node) cell.append(value);
+            else cell.textContent = value ?? '—';
+            row.append(cell);
+          }
+          body.append(row);
+        }
+        t.append(head, body);
+        wrap.append(t);
+        return wrap;
+      }
+      // #endregion
+
+      // #region Query 3 — Monthly sales filters and results
+      const salesCard = document.querySelector('#monthly-sales');
+      const salesForm = salesCard.querySelector('form');
+      const { period, month, year } = salesForm.elements;
+      const nativeMonth = period.type === 'month';
+
+      if (staff) {
+        const today = new Date();
+        if (nativeMonth) {
+          period.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+        } else {
+          // Browsers without a month picker treat type="month" as plain text.
+          period.disabled = true;
+          period.parentElement.hidden = true;
+          for (const field of [month, year]) {
+            field.disabled = false;
+            field.parentElement.hidden = false;
+          }
+          for (let i = 0; i < 12; i++) {
+            const name = new Date(2000, i, 1).toLocaleString('en-US', { month: 'long' });
+            month.add(new Option(name, i + 1));
+          }
+          month.value = today.getMonth() + 1;
+          year.value = today.getFullYear();
+        }
+
+        salesForm.addEventListener('submit', event => {
+          event.preventDefault();
+          loadSales();
+        });
+      }
+
+      // Only the latest selection should update the table, even on a slow connection.
+      let salesRequest;
+      async function loadSales() {
+        const [y, m] = nativeMonth ? period.value.split('-') : [year.value, month.value];
+        const message = salesCard.querySelector('[role="status"]');
+        const results = salesCard.querySelector('#sales-results');
+        salesRequest?.abort();
+        salesRequest = new AbortController();
+        results.replaceChildren();
+        if (!salesForm.checkValidity()) {
+          message.textContent = 'Choose a valid month and year.';
+          return;
+        }
+
+        const params = new URLSearchParams({ month: m, year: y });
+        const selected = new Date(Number(y), Number(m) - 1, 1)
+          .toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        message.textContent = `Loading sales for ${selected}…`;
+
+        try {
+          const response = await fetch(`/api/anna/reports/monthly-sales?${params}`, {
+            cache: 'no-store',
+            signal: salesRequest.signal
+          });
+          const report = await response.json();
+          if (!response.ok) throw new Error(report.error || 'Could not load monthly sales.');
+
+          const rows = report.sales.map(sale => [
+            `${sale.first_name} ${sale.last_name}`,
+            link('anna-request', sale.request_id, `Request ${sale.request_id}`),
+            sale.service_address,
+            Auth.formatDate(sale.accepted_at),
+            money(sale.total_quoted_price),
+            Auth.formatDate(sale.scheduled_start_at)
+          ]);
+
+          message.textContent = rows.length
+            ? `${rows.length} ${rows.length === 1 ? 'quote' : 'quotes'} accepted in ${selected}.`
+            : `No quotes were accepted in ${selected}.`;
+          if (rows.length) {
+            results.append(resultsTable(
+              ['Client', 'Project', 'Address', 'Accepted', 'Quoted amount', 'Installation start'],
+              rows
+            ));
+          }
+        } catch (error) {
+          if (error.name !== 'AbortError') message.textContent = error.message;
+        }
+      }
+      // #endregion
+
+      function showTasks({ bills, orders, requests, quotes }) {
+        const tasks = [];
+        const billed = new Set(bills.map(b => b.order_id));
+        for (const b of bills) {
+          if (b.status === 'disputed')
+            tasks.push(['Review dispute', link('bill-details', b.bill_id, 'Bill ' + b.bill_id), b.service_address]);
+        }
+        for (const o of orders) {
+          if (o.status === 'completed' && !billed.has(o.order_id))
+            tasks.push(['Issue bill', link('anna-order', o.order_id, 'Order ' + o.order_id), o.service_address]);
+        }
+
+        // The dashboard returns newest quotes first. Only the latest can need follow-up.
+        const latest = new Map();
+        for (const q of quotes) {
+          if (!latest.has(q.request_id)) latest.set(q.request_id, q);
+        }
+        const newRequests = [];
+        for (const r of requests) {
+          if (r.request_status !== 'Open') continue;
+          const q = latest.get(r.request_id);
+          if (q && !q.rejected && !q.change_requested) continue;
+          const action = !q ? 'Prepare quote' : q.rejected ? 'Review rejected quote' : 'Review requested changes';
+          const target = q?.change_requested && !q.rejected
+            ? link('quote-details', q.quote_id, 'Quote ' + q.quote_id)
+            : link('anna-request', r.request_id, 'Request ' + r.request_id);
+          (q ? tasks : newRequests).push([action, target, r.service_address]);
+        }
+        tasks.push(...newRequests);
+        if (!tasks.length) return;
+        const section = document.createElement('section');
+        section.className = 'account-card tasks';
+        const heading = document.createElement('h2');
+        heading.textContent = 'Needs attention (' + tasks.length + ')';
+        section.append(heading);
+        const more = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Show remaining tasks (' + (tasks.length - 4) + ')';
+        more.append(summary);
+        tasks.forEach(([action, target, address], i) => {
+          const row = document.createElement('div');
+          const name = document.createElement('strong');
+          name.textContent = action;
+          row.append(name, target, address);
+          (i < 4 ? section : more).append(row);
+        });
+        if (tasks.length > 4) section.append(more);
+        panels.work.append(section);
       }
 
       // Rebuild the dashboard on first load and whenever the user clicks Refresh.
       async function load() {
         refresh.disabled = true;
         status.textContent = 'Loading...';
-        sections.replaceChildren();
+        for (const panel of Object.values(panels)) panel.replaceChildren();
 
         try {
-          // The API returns the records this user is allowed to see.
+          // #region Part 2 — Workspace tables from /api/dashboard
           const response = await fetch('/api/dashboard', { cache: 'no-store' });
           const d = await response.json();
           if (!response.ok) throw new Error(d.error || 'Could not load dashboard.');
 
-          // Convert each list of records into rows for the shared table renderer.
+          if (staff) showTasks(d);
+
+          // Client directory (Anna only)
           if (staff)
             table(
-              'Clients',
+              panels.clients, 'Clients',
               ['ID', 'Name', 'Email', 'Phone', 'Address'],
               d.clients.map(c => [
                 c.client_id,
@@ -125,19 +309,27 @@
               ])
             );
 
-          const requestHeaders = ['Request', 'Address', 'Start date', 'Budget', ...(staff ? ['Client'] : [])];
+          // Group requests by status and keep the closure reason for the Quotes table.
+          const requestHeaders = [
+            'Request', 'Address', 'Preferred start', 'Budget', 'Status',
+            ...(staff ? ['Client'] : [])
+          ];
           const requestRows = [];
           const canceledRows = [];
           const rejectedRows = [];
+          const quoted = new Set(d.quotes.filter(q => !q.rejected).map(q => q.request_id));
           const closedQuotes = new Map();
+
           for (const r of d.requests) {
             const row = [
               link(staff ? 'anna-request' : 'request-details', r.request_id, `Request ${r.request_id}`),
               r.service_address,
-              r.preferred_start_date,
+              Auth.formatDate(r.preferred_start_date),
               money(r.proposed_budget),
+              r.request_status === 'Open' && quoted.has(r.request_id) ? 'Quoted' : r.request_status,
               ...(staff ? [`${r.first_name} ${r.last_name} (#${r.client_id})`] : [])
             ];
+            if (r.request_status === 'Accepted') closedQuotes.set(r.request_id, 'Another quote accepted');
             if (r.request_status === 'Canceled') {
               canceledRows.push(row);
               closedQuotes.set(r.request_id, 'Request canceled');
@@ -148,27 +340,21 @@
               requestRows.push(row);
             }
           }
-          table('Project requests', requestHeaders, requestRows);
-          if (canceledRows.length) {
-            table('Canceled requests', requestHeaders, canceledRows, false);
-          }
-          if (rejectedRows.length) {
-            table('Rejected requests', requestHeaders, rejectedRows, false);
-          }
 
+          table(panels.work, 'Project requests', requestHeaders, requestRows);
           table(
-            'Quotes',
-            ['Quote', 'Request', 'Total', 'Status'],
+            panels.work, 'Quotes',
+            ['Quote', 'Project', 'Total', 'Status'],
             d.quotes.map(q => [
               link('quote-details', q.quote_id, `Quote ${q.quote_id}`),
-              q.request_id,
+              link(staff ? 'anna-request' : 'request-details', q.request_id, q.service_address),
               money(q.total_quoted_price),
-              closedQuotes.get(q.request_id) ?? (q.accepted_at ? 'Accepted' : 'Not accepted')
+              q.accepted_at ? 'Accepted' : q.rejected ? 'Rejected' : (closedQuotes.get(q.request_id) ?? 'Awaiting response')
             ])
           );
 
           table(
-            'Orders',
+            panels.work, 'Orders',
             ['Order', 'Request', 'Address', 'Status', 'Agreed price'],
             d.orders.map(o => [
               link(staff ? 'anna-order' : 'order-details', o.order_id, `Order ${o.order_id}`),
@@ -180,18 +366,58 @@
           );
 
           table(
-            'Bills',
-            ['Bill', 'Order', 'Current version', 'Total', 'Status'],
+            panels.work, 'Bills',
+            ['Bill', 'Order', 'Total', 'Status'],
             d.bills.map(b => [
               link(staff ? 'bill-details' : 'client-bill', b.bill_id, `Bill ${b.bill_id}`),
               b.order_id,
-              b.version_number,
               money(b.total_amount),
               b.status
             ])
           );
 
-          // Add Anna-only report tables here before clearing the loading message.
+          if (canceledRows.length) {
+            table(panels.work, 'Canceled requests', requestHeaders, canceledRows, false);
+          }
+          if (rejectedRows.length) {
+            table(panels.work, 'Rejected requests', requestHeaders, rejectedRows, false);
+          }
+
+          // #endregion
+
+          // #region Part 3 — Anna's dashboard reports (numbered as in sql.txt)
+
+          // Query 1 — Best Customers (pending)
+
+          // Query 2 — Window Shoppers
+          if (staff) {
+            const response = await fetch('/api/anna/reports/window-shoppers', {
+              cache: 'no-store'
+            });
+
+            const report = await response.json();
+
+            if (!response.ok) {
+              throw new Error(report.error || 'Could not load window shoppers.');
+            }
+
+            const rows = report.clients.map(client => [
+              client.client_id,
+              `${client.first_name} ${client.last_name}`,
+              client.request_count
+            ]);
+
+            table(panels.reports, '2. Window Shoppers', ['ID', 'Name', 'Requests'], rows);
+          }
+
+          // Query 3 — This Month's Flooring Sales
+          if (staff) {
+            panels.reports.append(salesCard);
+            salesCard.hidden = false;
+            loadSales();
+          }
+
+          // #region Query 4 — Registered but Inactive Clients
           if (staff) {
             const reportResponse = await fetch('/api/anna/reports/inactive-clients', {
               cache: 'no-store'
@@ -207,8 +433,28 @@
               `${client.first_name} ${client.last_name}`
             ]);
 
-            table('Registered but Inactive Clients', ['ID', 'Name'], rows);
+            table(
+              panels.reports, '4. Registered but Inactive Clients',
+              ['ID', 'Name'],
+              rows
+            );
           }
+          // #endregion
+
+          // Query 5 — Largest Flooring Project (pending)
+
+          // Query 6 — Most Popular Flooring Materials (pending)
+
+          // Query 7 — Material Cost Analysis (pending)
+
+          // Query 8 — Overdue Bills (pending)
+
+          // Query 9 — Problem Customers (pending)
+
+          // Query 10 — Excellent Customers (pending)
+
+          // #endregion
+
           status.textContent = '';
         } catch (e) {
           status.textContent = e.message;
@@ -217,6 +463,9 @@
         }
       }
 
+      window.addEventListener('pageshow', event => {
+        if (event.persisted) load();
+      });
       refresh.addEventListener('click', load);
       await load();
     })();

@@ -11,13 +11,48 @@
 -- 2. Window Shoppers
 -- Include clients with at least three flooring requests and no accepted quote.
 -- See app.js: POST /project-requests and POST /api/quotes/:quoteId/accept.
--- Dashboard report pending.
+
+SELECT
+    c.client_id,
+    c.first_name,
+    c.last_name,
+    COUNT(*) AS request_count
+FROM clients AS c
+JOIN project_requests AS pr
+    ON c.client_id = pr.client_id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM quotes AS q
+    JOIN project_requests AS pr2
+        ON q.request_id = pr2.request_id
+    WHERE pr2.client_id = c.client_id
+        AND q.accepted_at IS NOT NULL
+)
+GROUP BY c.client_id, c.first_name, c.last_name
+HAVING COUNT(*) >= 3;
 
 -- 3. This Month's Flooring Sales
--- Use the selected month and year of acceptance. Show client, project,
--- acceptance date, quoted amount, and scheduled installation date.
--- See lib/dashboard.js: quote list. See app.js: POST /api/quotes/:quoteId/accept.
--- Dashboard report pending.
+-- List all accepted flooring quotes for a specified month and year.
+-- Parameters: month, year.
+
+SELECT
+    c.first_name,
+    c.last_name,
+    pr.request_id,
+    pr.service_address,
+    q.accepted_at,
+    q.total_quoted_price,
+    o.scheduled_start_at
+FROM quotes AS q
+JOIN project_requests AS pr
+    ON q.request_id = pr.request_id
+JOIN clients AS c
+    ON pr.client_id = c.client_id
+JOIN installation_orders AS o
+    ON q.quote_id = o.accepted_quote_id
+WHERE MONTH(q.accepted_at) = ?
+    AND YEAR(q.accepted_at) = ?
+ORDER BY q.accepted_at DESC;
 
 -- 4. Registered but Inactive Clients
 -- Include registered clients who have never submitted a flooring request.
@@ -36,7 +71,36 @@ ORDER BY c.client_id;
 -- Use completed orders and total installed square footage. Include all ties.
 -- Show client, order, installed area, completion date, and project price.
 -- See app.js: POST /api/anna/orders/:orderId/progress and sendOrderDetails.
--- Dashboard report pending.
+
+WITH order_totals AS (
+    SELECT
+        o.order_id,
+        SUM(oi.installed_area_sqft) AS total_area
+    FROM installation_orders AS o
+    JOIN order_items AS oi
+        ON o.order_id = oi.order_id
+    WHERE o.status = 'completed'
+    GROUP BY o.order_id
+)
+SELECT
+    c.first_name,
+    c.last_name,
+    ot.order_id,
+    ot.total_area,
+    o.completed_date,
+    o.agreed_price
+FROM order_totals AS ot
+JOIN installation_orders AS o
+    ON ot.order_id = o.order_id
+JOIN project_requests AS pr
+    ON o.request_id = pr.request_id
+JOIN clients AS c
+    ON pr.client_id = c.client_id
+WHERE ot.total_area = (
+    SELECT MAX(total_area)
+    FROM order_totals
+)
+ORDER BY ot.order_id;
 
 -- 6. Most Popular Flooring Materials
 -- Rank products by actual installed square footage and handle unused products.
@@ -71,9 +135,9 @@ ORDER BY c.client_id;
 -- Part 1, database setup: schema.sql, sql/auth-schema.sql, and products.sql.
 -- Part 2, registration and account access: lib/auth.js,
 -- scripts/setup-accounts.js, and scripts/reset-password.js.
--- Part 2, flooring catalog and project requests: app.js product and request routes.
+-- Part 2, flooring catalog and project requests: lib/catalog.js, app.js and lib/photos.js.
 -- Part 2, request status, cancellation, and rejection: lib/request-status.js and app.js.
--- Part 2, quotes and negotiation history: app.js quote routes and quoteDecisionState.
+-- Part 2, quotes and negotiation history: app.js quote routes including POST /api/quotes/:quoteId/reject and quoteDecisionState.
 -- Part 2, order creation and installation: app.js quote acceptance and order routes.
--- Part 2, billing, revisions, disputes, and settlement: app.js bill and payment routes.
+-- Part 2, billing, revisions, disputes, and settlement: app.js bill routes and recordBillPayment for clients and Anna.
 -- Part 2, workspace listings: lib/dashboard.js GET /api/dashboard.
