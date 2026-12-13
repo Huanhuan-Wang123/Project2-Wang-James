@@ -1,0 +1,25 @@
+{
+  "tables": 17,
+  "columns": 126,
+  "foreignKeys": 21,
+  "columnAndNullabilityCheck": "Passed",
+  "pdfs": [
+    {
+      "file": "project2_er_diagram.pdf",
+      "pages": 17,
+      "textOutsidePage": []
+    },
+    {
+      "file": "project2_relational_schema.pdf",
+      "pages": 12,
+      "textOutsidePage": []
+    }
+  ],
+  "submission": {
+    "file": "docs/database-diagrams-submission.pdf",
+    "pages": 29,
+    "status": "Diagram section ready; final team submission incorporation pending"
+  },
+  "liveForeignKeyMappingCheck": "Passed: all 21 foreign keys and 26 column mappings match the DDL",
+  "visualReview": "All ER and relational pages reviewed in contact sheets; no clipped content observed"
+}

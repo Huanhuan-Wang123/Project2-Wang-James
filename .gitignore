@@ -2,3 +2,5 @@
 node_modules/
 .vscode
 /uploads/
+/.local-tests/
+__pycache__/

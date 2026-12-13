@@ -1,0 +1,13 @@
+[
+  {
+    "test": "Refuse populated database",
+    "status": "Passed",
+    "clientsBefore": 7,
+    "clientsAfter": 7
+  },
+  {
+    "test": "Refuse non-demo database name",
+    "status": "Passed",
+    "tablesCreated": 0
+  }
+]

@@ -1,0 +1,235 @@
+﻿{
+  "database": "project2_demo_test_20261213",
+  "checks": [
+    {
+      "name": "clients count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "project_requests count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 17
+        }
+      ]
+    },
+    {
+      "name": "request_rooms count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 19
+        }
+      ]
+    },
+    {
+      "name": "quotes count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 17
+        }
+      ]
+    },
+    {
+      "name": "quote_items count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 36
+        }
+      ]
+    },
+    {
+      "name": "installation_orders count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 14
+        }
+      ]
+    },
+    {
+      "name": "order_items count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 16
+        }
+      ]
+    },
+    {
+      "name": "bills count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 12
+        }
+      ]
+    },
+    {
+      "name": "bill_versions count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 12
+        }
+      ]
+    },
+    {
+      "name": "payments count",
+      "result": "passed",
+      "rows": [
+        {
+          "n": 4
+        }
+      ]
+    },
+    {
+      "name": "Dates follow the workflow",
+      "result": "passed",
+      "rows": []
+    },
+    {
+      "name": "Every quoted room has a material line",
+      "result": "passed",
+      "rows": []
+    },
+    {
+      "name": "Quote line totals match header totals",
+      "result": "passed",
+      "rows": []
+    },
+    {
+      "name": "Best-customer controls",
+      "result": "passed",
+      "rows": [
+        {
+          "client_id": 102,
+          "projects": 2,
+          "total_paid": "15675.00"
+        },
+        {
+          "client_id": 106,
+          "projects": 2,
+          "total_paid": "11800.00"
+        }
+      ]
+    },
+    {
+      "name": "Largest completed projects tie",
+      "result": "passed",
+      "rows": [
+        {
+          "order_id": 501,
+          "area": "1200.000"
+        },
+        {
+          "order_id": 506,
+          "area": "1200.000"
+        }
+      ]
+    },
+    {
+      "name": "Unused catalog product",
+      "result": "passed",
+      "rows": [
+        {
+          "product_id": 2,
+          "area": "0.000"
+        }
+      ]
+    },
+    {
+      "name": "9, 10 and 11 percent material groups",
+      "result": "passed",
+      "rows": [
+        {
+          "order_id": 512,
+          "percent_overrun": "9.00",
+          "extra_cost": "36.0000000",
+          "included": 0
+        },
+        {
+          "order_id": 513,
+          "percent_overrun": "10.00",
+          "extra_cost": "40.0000000",
+          "included": 1
+        },
+        {
+          "order_id": 514,
+          "percent_overrun": "11.00",
+          "extra_cost": "44.0000000",
+          "included": 1
+        }
+      ]
+    },
+    {
+      "name": "Overdue boundary at fixed seed anchor",
+      "result": "passed",
+      "rows": [
+        {
+          "bill_id": 610,
+          "age_days": "6.0000",
+          "overdue": 0
+        },
+        {
+          "bill_id": 611,
+          "age_days": "7.0000",
+          "overdue": 0
+        },
+        {
+          "bill_id": 612,
+          "age_days": "8.0000",
+          "overdue": 1
+        }
+      ]
+    },
+    {
+      "name": "Grace cure-window setup",
+      "result": "passed",
+      "rows": [
+        {
+          "bill_id": 607,
+          "age_hours": 216
+        },
+        {
+          "bill_id": 608,
+          "age_hours": 240
+        },
+        {
+          "bill_id": 609,
+          "age_hours": 264
+        }
+      ]
+    },
+    {
+      "name": "Payment timing controls",
+      "result": "passed",
+      "rows": [
+        {
+          "bill_id": 601,
+          "hours": "6.0000"
+        },
+        {
+          "bill_id": 602,
+          "hours": "9.0000"
+        },
+        {
+          "bill_id": 605,
+          "hours": "24.0000"
+        },
+        {
+          "bill_id": 606,
+          "hours": "25.0000"
+        }
+      ]
+    }
+  ]
+}
