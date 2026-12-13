@@ -54,7 +54,7 @@ test('HTTP login, registration, sessions, CSRF and all business access boundarie
     return {cookie: session, csrf: me.data.csrf_token, user: me.data.user};
   }
   for (const path of
-         ['/api/dashboard', '/api/products', '/api/project-requests/3', '/api/quotes/3',
+         ['/api/dashboard', '/api/products', '/api/project-requests/3/photos/1', '/api/project-requests/3', '/api/quotes/3',
           '/api/quotes/3/items', '/api/orders/1', '/api/bills/1', '/api/anna/orders/1', '/api/anna/bills/1',
           '/health'])
     assert.equal((await call(path)).response.status, 401, path);
@@ -92,12 +92,15 @@ test('HTTP login, registration, sessions, CSRF and all business access boundarie
   assert.equal((await call('/api/bills/1?viewer=anna', other)).response.status, 403);
   for (const path of
          ['/api/anna/orders/1', '/api/anna/bills/1', '/api/anna/quotes/3/customer-state', '/health',
-          '/anna-order.html', '/bill-details.html?viewer=anna'])
+          '/catalog.html', '/anna-order.html', '/bill-details.html?viewer=anna'])
     assert.equal((await call(path, client)).response.status, 403, path);
   for (const path
          of ['/api/anna/orders/1', '/api/anna/bills/1', '/api/anna/quotes/3/customer-state', '/api/quotes/3'])
     assert.equal((await call(path, anna)).response.status, 200, path);
+  assert.equal((await call('/api/project-requests/3/photos/1', other)).response.status, 404);
+  assert.equal((await call('/api/anna/products', {...anna, method: 'POST', body: {unit_price: '-1'}})).response.status, 400);
   const staffActions = [
+    '/api/anna/products', '/api/anna/products/2',
     '/api/project-requests/3/quotes', '/api/anna/orders/1/start', '/api/anna/orders/1/progress',
     '/api/anna/orders/1/bill', '/api/anna/bills/1/replies', '/api/anna/bills/1/revisions',
     '/api/anna/bills/1/payments'
@@ -119,7 +122,8 @@ test('HTTP login, registration, sessions, CSRF and all business access boundarie
       .response.status,
     403);
   for (const path
-         of ['/project-requests', '/api/quotes/3/messages', '/api/quotes/3/accept', '/api/bills/1/disputes'])
+         of ['/project-requests', '/api/quotes/3/messages', '/api/quotes/3/accept', '/api/quotes/3/reject',
+          '/api/bills/1/payments', '/api/bills/1/disputes'])
     assert.equal((await call(path, {...anna, method: 'POST', body: {}})).response.status, 403);
   assert.equal(
     (await call('/api/auth/logout', {...client, csrf: 'bad', method: 'POST'})).response.status, 403);
@@ -130,6 +134,7 @@ test('HTTP login, registration, sessions, CSRF and all business access boundarie
   // Registration cannot claim Client 2 or grant Anna access. Duplicate rollback preserves clients.
   const registration = {
     username: 'newclient',
+    demo_card: 'demo-visa',
     password,
     confirm_password: password,
     first_name: 'New',
@@ -141,6 +146,9 @@ test('HTTP login, registration, sessions, CSRF and all business access boundarie
     client_id: '2'
   };
   assert.equal((await call('/api/auth/register', {method: 'POST', body: registration})).response.status, 201);
+  assert.equal(state.clients.at(-1).payment_method_ref, 'demo-visa');
+  const invalidCard = {...registration, username: 'invalidcard', demo_card: 'unknown'};
+  assert.equal((await call('/api/auth/register', {method: 'POST', body: invalidCard})).response.status, 400);
   const newcomer = state.accounts.find(a => a.username === 'newclient');
   assert.equal(newcomer.role, 'client');
   assert.notEqual(newcomer.client_id, 2);

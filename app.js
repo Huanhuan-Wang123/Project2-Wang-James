@@ -1,5 +1,7 @@
 require('dotenv').config();
 
+const photos = require('./lib/photos');
+const demoCards = require('./lib/demo-cards');
 const express = require('express');
 const mysql = require('mysql2/promise');
 
@@ -42,13 +44,17 @@ app.get('/health', requireAnna, async (req, res) => {
   }
 });
 // Project requests and flooring catalog. A request and its rooms are saved together.
-app.post('/project-requests', requireClient, async (req, res) => {
+require('./lib/catalog')(app, pool, auth);
+photos.install(app, pool, auth);
+app.post('/project-requests', requireClient, photos.receive, async (req, res) => {
   const body = req.body ?? {};
   const text = value => typeof value === 'string' ? value.trim() : '';
 
   const address = text(body.service_address);
   const startDate = text(body.preferred_start_date);
   const budget = text(body.proposed_budget);
+  const notes = text(body.notes);
+  if (notes.length > 5000) return res.status(400).send('Limit notes to 5,000 characters.');
   const clientId = req.user.client_id;
 
   const roomFields = [
@@ -104,17 +110,25 @@ app.post('/project-requests', requireClient, async (req, res) => {
     rooms.push({ name, length, width, area, productId, floorType, removal, preference });
   }
 
+  const savedPhotos = [];
   let connection;
   try {
+    await photos.save(req.files, savedPhotos);
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
     const [request] = await connection.execute(
       `INSERT INTO project_requests
-         (client_id, service_address, preferred_start_date, proposed_budget)
-       VALUES (?, ?, ?, ?)`,
-      [clientId, address, startDate, budget]
+         (client_id, service_address, preferred_start_date, proposed_budget, notes)
+       VALUES (?, ?, ?, ?, ?)`,
+      [clientId, address, startDate, budget, notes || null]
     );
+
+    for (const [index, name] of savedPhotos.entries()) {
+      await connection.execute(
+        'INSERT INTO project_photos (request_id, file_path, photo_slot) VALUES (?, ?, ?)',
+        [request.insertId, name, index + 1]);
+    }
 
     for (const room of rooms) {
       await connection.execute(
@@ -142,24 +156,12 @@ app.post('/project-requests', requireClient, async (req, res) => {
         console.error(rollbackError.message);
       });
     }
-    console.error(error.message);
+    await photos.discard(savedPhotos);
+    if (error.status === 400) return res.status(400).send(error.message);
+    console.error('Request failed', error.code);
     res.status(500).send('Could not save the project request.');
   } finally {
     connection?.release();
-  }
-});
-app.get('/api/products', auth.requireLogin, async (req, res) => {
-  try {
-    const [products] = await pool.query(`
-      SELECT product_id, product_name, flooring_type, unit_price, pricing_unit
-      FROM products
-      ORDER BY product_name, product_id
-    `);
-
-    res.json(products);
-  } catch (error) {
-    console.error(error.message);
-    res.status(500).json({ error: 'Could not load products.' });
   }
 });
 app.get('/api/project-requests/:requestId', auth.recordAccess('request'), async (req, res) => {
@@ -179,6 +181,8 @@ app.get('/api/project-requests/:requestId', auth.recordAccess('request'), async 
          pr.preferred_end_date,
          pr.proposed_budget,
          pr.notes,
+         (SELECT GROUP_CONCAT(photo_slot ORDER BY photo_slot)
+          FROM project_photos WHERE request_id = pr.request_id) AS photo_slots,
          ${requestStatus} AS request_status,
          (SELECT e.message FROM negotiation_events e
           WHERE e.request_id = pr.request_id AND e.event_type = 'request_rejected'
@@ -380,12 +384,6 @@ app.post('/api/project-requests/:requestId/quotes', requireAnna, async (req, res
       }
     }
 
-    // Keep supporting the original form when no line items are provided.
-    if (count === 0) {
-      material = scaled(body.estimated_material_cost, 2);
-      labor = scaled(body.estimated_labor_cost, 2);
-      adjustment = scaled(body.other_charges_or_discount, 2);
-    }
   } catch (error) {
     return res.status(400).send(error.message);
   }
@@ -412,18 +410,19 @@ app.post('/api/project-requests/:requestId/quotes', requireAnna, async (req, res
         : res.status(404).send('Project request not found.');
     }
 
-    // Validate the room inside the same transaction as the quote insert.
-    const selectedRoomIds = [...new Set(items.map(item => item[7]).filter(Boolean))];
-    for (const roomId of selectedRoomIds) {
-      const [rooms] = await connection.execute(
-        `SELECT room_id FROM request_rooms
-         WHERE room_id = ? AND request_id = ? FOR UPDATE`,
-        [roomId, requestId]
-      );
-      if (rooms.length === 0) {
-        await connection.rollback();
-        return res.status(400).send('The selected room does not belong to this project request.');
-      }
+    const [rooms] = await connection.execute(
+      'SELECT room_id, room_name FROM request_rooms WHERE request_id = ?', [requestId]);
+    const roomIds = new Set(rooms.map(room => String(room.room_id)));
+    if (items.some(item => item[7] && !roomIds.has(item[7]))) {
+      await connection.rollback();
+      return res.status(400).send('A selected room does not belong to this request.');
+    }
+    const covered = new Set(items.filter(item => item[0] === 'material').map(item => item[7]));
+    const missing = rooms.filter(room => !covered.has(String(room.room_id)));
+    if (!rooms.length || missing.length) {
+      await connection.rollback();
+      return res.status(400).send('Add flooring material for every room. Missing rooms: ' +
+        missing.map(room => room.room_name).join(', '));
     }
 
     const [quote] = await connection.execute(
@@ -659,6 +658,22 @@ app.post('/api/quotes/:quoteId/messages', requireClient, async (req, res) => {
   });
 });
 
+// Declining one version leaves the request open for another proposal.
+app.post('/api/quotes/:quoteId/reject', requireClient, async (req, res) => {
+  if (req.body?.confirmed !== 'yes') return res.status(400).json({ error: 'Confirm quote rejection.' });
+  return customerQuoteTransaction(req, res, async (connection, quote, state) => {
+    if (state.accepted_quote_id || state.order || state.blocked) {
+      throw quoteActionError(409, 'This quote is already closed.');
+    }
+    await connection.execute(
+      `INSERT INTO negotiation_events
+         (request_id, quote_id, event_type, actor_role, created_date, message)
+       VALUES (?, ?, 'quote_rejected', 'client', CURRENT_TIMESTAMP, 'Client declined this quote.')`,
+      [quote.request_id, quote.quote_id]);
+    return { status: 201, body: { message: 'Quote rejected. The project request remains open.' } };
+  });
+});
+
 // Accept the quote and copy its agreed terms and material estimates into a single order.
 app.post('/api/quotes/:quoteId/accept', requireClient, async (req, res) => {
   if (req.body?.confirmed !== 'yes') {
@@ -690,6 +705,13 @@ app.post('/api/quotes/:quoteId/accept', requireClient, async (req, res) => {
        ORDER BY quote_item_id FOR UPDATE`,
       [quote.quote_id]
     );
+    // Older quotes may predate mandatory per-room estimates.
+    const [requestedRooms] = await connection.execute(
+      'SELECT room_id FROM request_rooms WHERE request_id = ? FOR UPDATE', [quote.request_id]);
+    const covered = new Set(materials.map(item => item.room_id));
+    if (!requestedRooms.length || requestedRooms.some(room => !covered.has(room.room_id))) {
+      throw quoteActionError(409, 'Missing material estimates. Ask Anna for a new quote covering every room.');
+    }
     for (const item of materials) {
       if (item.room_id == null || item.product_id == null ||
           item.quantity == null || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0 ||
@@ -988,14 +1010,14 @@ app.post('/api/anna/orders/:orderId/bill', requireAnna, async (req, res) => {
       `INSERT INTO bill_items (bill_version_id, item_type, description, line_amount)
        VALUES (?, 'base_charge', ?, ?)`,
       [version.insertId,
-       `Agreed installation price for Order ${order.order_id}, accepted Quote ${order.accepted_quote_id}. Includes quoted materials, labor and adjustments.`,
+       `Materials, labor and adjustments from quote #${order.accepted_quote_id}.`,
        order.agreed_price]
     );
     // There is no 'issued' event in the bill_events CHECK; issue time is kept in bills.
     await connection.commit();
     return res.status(201).json({ bill_id: bill.insertId, bill_version_id: version.insertId,
       version_number: 1, total_amount: order.agreed_price, status: 'unpaid', already_exists: false,
-      message: 'Bill version 1 created.' });
+      message: 'Bill issued.' });
   } catch (error) {
     if (connection) await connection.rollback().catch(e => console.error(e.message));
     if (!error.httpStatus) console.error(error.message);
@@ -1056,6 +1078,12 @@ async function sendBillDetails(req, res) {
        JOIN bill_versions AS v ON v.bill_id = p.bill_id AND v.bill_version_id = p.bill_version_id
        WHERE p.bill_id = ?`, [billId]
     );
+    if (!req.annaVerified) {
+      const [owners] = await pool.execute(
+        'SELECT payment_method_ref FROM clients WHERE client_id = ?', [req.quoteClientId]);
+      const ref = owners[0]?.payment_method_ref;
+      bill.demo_card = demoCards.has(ref) ? ref : null;
+    }
     return res.json({ bill, version, versions, items, events, payment: payments[0] ?? null,
       viewer_role: req.annaVerified ? 'anna' : 'client' });
   } catch (error) {
@@ -1074,7 +1102,7 @@ async function recordBillMessage(req, res, actorRole) {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   const validId = value => typeof value === 'string' && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 4294967295;
   if (!validId(billId) || !validId(versionId) || !message || message.length > 4000) {
-    return res.status(400).json({ error: 'Select a valid bill version and enter a message of 1–4000 characters.' });
+    return res.status(400).json({ error: 'Select a bill and enter a message of 1–4000 characters.' });
   }
   let connection;
   try {
@@ -1097,7 +1125,7 @@ async function recordBillMessage(req, res, actorRole) {
        WHERE bill_id = ? ORDER BY version_number DESC LIMIT 1 FOR UPDATE`, [billId]
     );
     if (!versions.length || String(versions[0].bill_version_id) !== versionId) {
-      throw quoteActionError(409, 'The bill version has changed. Refresh the bill and review the current version before sending.');
+      throw quoteActionError(409, 'The bill changed. Reload it before sending your message.');
     }
     if (bill.status === 'paid') throw quoteActionError(409, 'This bill is already paid. New disputes and replies are closed.');
     if (actorRole === 'anna' && bill.status !== 'disputed') {
@@ -1130,7 +1158,7 @@ async function recordBillMessage(req, res, actorRole) {
     if (connection) await connection.rollback().catch(e => console.error(e.message));
     if (!error.httpStatus) console.error(error.message);
     return res.status(error.httpStatus || 500).json({ error: error.httpStatus ? error.message
-      : 'Could not save the message. Refresh Bill and check Bill History before retrying.' });
+      : 'Could not save the message. Reload the bill and check the messages before retrying.' });
   } finally {
     if (connection) connection.release();
   }
@@ -1190,7 +1218,7 @@ async function createBillRevision(req, res) {
     );
     const current = versions[0];
     if (!current || String(current.bill_version_id) !== body.bill_version_id) {
-      throw quoteActionError(409, 'The bill version has changed. Refresh Bill and check the current items before creating another version.');
+      throw quoteActionError(409, 'The bill changed. Reload it and check the charges before adjusting it.');
     }
     if (Number(current.version_number) >= 4294967295) throw quoteActionError(409, 'The maximum bill version number has been reached.');
     const [items] = await connection.execute(
@@ -1219,7 +1247,10 @@ async function createBillRevision(req, res) {
       `INSERT INTO bill_items (bill_version_id, item_type, description, line_amount) VALUES (?, ?, ?, ?)`,
       [version.insertId, body.item_type, description, billDecimal(adjustment)]
     );
-    const history = `Version ${current.version_number} → ${nextNumber}. Adjustment: ${billDecimal(adjustment)} USD (${body.item_type}). Total: ${billDecimal(oldTotal)} → ${billDecimal(newTotal)} USD. Reason: ${reason}`;
+    const currency = cents => Number(billDecimal(cents)).toLocaleString('en-US', {
+      style: 'currency', currency: 'USD'
+    });
+    const history = `${adjustment < 0n ? 'Subtracted' : 'Added'} ${currency(magnitude)} for ${body.item_type.replaceAll('_', ' ')}. The total changed from ${currency(oldTotal)} to ${currency(newTotal)}. ${reason}`;
     await connection.execute(
       `INSERT INTO bill_events (bill_version_id, event_type, actor_role, created_at, message)
        VALUES (?, 'revision', 'anna', CURRENT_TIMESTAMP, ?)`, [version.insertId, history]
@@ -1229,12 +1260,12 @@ async function createBillRevision(req, res) {
     await connection.commit();
     return res.status(201).json({ bill_id: Number(billId), bill_version_id: version.insertId,
       version_number: nextNumber, total_amount: billDecimal(newTotal), status: 'unpaid',
-      message: `Version ${nextNumber} was created. The bill is now unpaid; earlier versions and discussions are retained.` });
+      message: `Revised bill issued. Payment is due.` });
   } catch (error) {
     if (connection) await connection.rollback().catch(e => console.error(e.message));
     if (!error.httpStatus) console.error(error.message);
     return res.status(error.httpStatus || (error.code === 'ER_DUP_ENTRY' ? 409 : 500)).json({
-      error: error.httpStatus ? error.message : 'Could not create the revision. Refresh Bill and check its versions before retrying.'
+      error: error.httpStatus ? error.message : 'Could not create the revision. Reload the bill and check the charges before retrying.'
     });
   } finally {
     if (connection) connection.release();
@@ -1249,7 +1280,7 @@ async function recordBillPayment(req, res) {
   const validId = value => typeof value === 'string' && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 4294967295;
   const resolution = typeof body.resolution === 'string' ? body.resolution.trim() : '';
   if (!validId(billId) || !validId(body.bill_version_id) || body.confirmed !== 'true' || resolution.length > 4000) {
-    return res.status(400).json({ error: 'Select the current bill version and confirm that it has been settled with the client.' });
+    return res.status(400).json({ error: 'Confirm payment for the current bill.' });
   }
   let connection;
   try {
@@ -1261,6 +1292,25 @@ async function recordBillPayment(req, res) {
     const [bills] = await connection.execute(`SELECT bill_id, status FROM bills WHERE bill_id = ? FOR UPDATE`, [billId]);
     if (!bills.length) throw quoteActionError(404, 'Bill not found.');
     const bill = bills[0];
+    // Derive ownership and the saved method from the session, never a submitted client ID.
+    if (!req.annaVerified) {
+      const [owners] = await connection.execute(
+        `SELECT c.payment_method_ref FROM bills b
+         JOIN installation_orders o ON o.order_id = b.order_id
+         JOIN project_requests pr ON pr.request_id = o.request_id
+         JOIN clients c ON c.client_id = pr.client_id
+         WHERE b.bill_id = ? AND c.client_id = ? FOR UPDATE`, [billId, req.quoteClientId]);
+      if (!owners.length) throw quoteActionError(403, 'This bill belongs to another client.');
+      const ref = owners[0].payment_method_ref;
+      if (!demoCards.has(body.demo_card) || (demoCards.has(ref) && ref !== body.demo_card)) {
+        throw quoteActionError(400, 'Choose your registered demo card.');
+      }
+      // Accounts created before demo cards existed can enroll on first payment.
+      if (!demoCards.has(ref)) {
+        await connection.execute('UPDATE clients SET payment_method_ref = ? WHERE client_id = ?',
+          [body.demo_card, req.quoteClientId]);
+      }
+    }
     const [payments] = await connection.execute(
       `SELECT payment_id, bill_version_id, amount_paid FROM payments WHERE bill_id = ? FOR UPDATE`, [billId]
     );
@@ -1270,7 +1320,7 @@ async function recordBillPayment(req, res) {
     );
     const version = versions[0];
     if (!version || String(version.bill_version_id) !== body.bill_version_id) {
-      throw quoteActionError(409, 'The bill version has changed. Refresh Bill and review its current total before recording payment.');
+      throw quoteActionError(409, 'The bill changed. Reload it and check the total before recording payment.');
     }
     const total = billCents(String(version.total_amount));
     if (amount !== total) {
@@ -1289,14 +1339,20 @@ async function recordBillPayment(req, res) {
     }
     if (bill.status === 'paid') throw quoteActionError(409, 'The bill is marked paid but has no payment record. Check the existing data before proceeding.');
     if (!['unpaid', 'disputed'].includes(bill.status)) throw quoteActionError(409, 'This bill cannot be settled in its current state.');
-    if (bill.status === 'disputed' && !resolution) {
+    if (req.annaVerified && bill.status === 'disputed' && !resolution) {
       throw quoteActionError(400, 'Describe how the dispute was resolved with the client before recording settlement.');
     }
-    if (bill.status === 'disputed') {
+    if (!req.annaVerified) {
+      const message = (bill.status === 'disputed' ? 'Client accepted the disputed amount. ' : '') +
+        `Simulated payment with ${demoCards.get(body.demo_card)}.`;
+      await connection.execute(
+        `INSERT INTO bill_events (bill_version_id, event_type, actor_role, created_at, message)
+         VALUES (?, 'reply', 'client', CURRENT_TIMESTAMP, ?)`, [version.bill_version_id, message]);
+    } else if (bill.status === 'disputed') {
       await connection.execute(
         `INSERT INTO bill_events (bill_version_id, event_type, actor_role, created_at, message)
          VALUES (?, 'reply', 'anna', CURRENT_TIMESTAMP, ?)`,
-        [version.bill_version_id, `Dispute resolved before settlement. Anna confirmed the client accepted version ${version.version_number}. ${resolution}`]
+        [version.bill_version_id, `Dispute resolved. The client accepted the bill. ${resolution}`]
       );
     }
     const [payment] = await connection.execute(
@@ -1313,12 +1369,13 @@ async function recordBillPayment(req, res) {
     if (connection) await connection.rollback().catch(e => console.error(e.message));
     if (!error.httpStatus) console.error(error.message);
     return res.status(error.httpStatus || (error.code === 'ER_DUP_ENTRY' ? 409 : 500)).json({
-      error: error.httpStatus ? error.message : 'Could not record settlement. Refresh Bill and check Payment Record before retrying.'
+      error: error.httpStatus ? error.message : 'Could not record settlement. Reload the bill and check the payment before retrying.'
     });
   } finally {
     if (connection) connection.release();
   }
 }
+app.post('/api/bills/:billId/payments', requireClient, recordBillPayment);
 app.post('/api/anna/bills/:billId/payments', requireAnna, recordBillPayment);
 
 app.get('/api/anna/quotes/:quoteId/customer-state', requireAnna, auth.recordAccess('quote'), async (req, res) => {

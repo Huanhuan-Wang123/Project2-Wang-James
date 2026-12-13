@@ -230,6 +230,7 @@ async function installFakeDatabase(pool) {
         version_number: 2,
         created_at: '2026-12-06 21:30:00'
       }]];
+    if (q.startsWith('SELECT payment_method_ref FROM clients')) return [[{payment_method_ref: 'demo-visa'}]];
     if (q.includes('FROM payments AS p'))
       return [[{
         payment_id: 1,

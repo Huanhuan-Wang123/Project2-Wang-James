@@ -7,7 +7,7 @@
 -- Enforce the five-photo limit with photo_slot (assign distinct slots 1 through 5).
 -- Accept the quote and create the order and its items in one transaction.
 -- Initialize order items from accepted material quote lines where available.
--- For a quote without material lines, capture the agreed quantities and unit prices when creating the order.
+-- Require a material estimate for every requested room before saving or accepting a quote.
 -- Issue bills only for completed orders. Insert revisions as new versions with their own line items.
 -- On successful payment, validate the payable version and full amount and update bills.status in one transaction.
 
@@ -21,7 +21,7 @@ CREATE TABLE clients (
     email VARCHAR(254) NOT NULL,
     payment_method_ref VARCHAR(180) NOT NULL,
     PRIMARY KEY (client_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE products (
     product_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -38,7 +38,7 @@ CREATE TABLE products (
     PRIMARY KEY (product_id),
     CHECK (unit_price >= 0),
     CHECK (coverage_sqft_per_box > 0)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Requests, individual rooms, and photo slots. The room rows supply the area total.
 CREATE TABLE project_requests (
@@ -53,7 +53,7 @@ CREATE TABLE project_requests (
     FOREIGN KEY (client_id) REFERENCES clients (client_id),
     CHECK (preferred_end_date >= preferred_start_date),
     CHECK (proposed_budget >= 0)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE request_rooms (
     room_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -73,7 +73,7 @@ CREATE TABLE request_rooms (
     CHECK ((length_ft IS NULL AND width_ft IS NULL) OR (length_ft IS NOT NULL AND width_ft IS NOT NULL AND length_ft > 0 AND width_ft > 0 AND area_sqft = ROUND(length_ft * width_ft, 3))),
     CHECK (area_sqft > 0),
     CHECK (removal_required IN (0, 1))
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE project_photos (
     photo_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -84,7 +84,7 @@ CREATE TABLE project_photos (
     UNIQUE (request_id, photo_slot),
     FOREIGN KEY (request_id) REFERENCES project_requests (request_id),
     CHECK (photo_slot BETWEEN 1 AND 5)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Quote versions, line items, and negotiation history.
 CREATE TABLE quotes (
@@ -108,7 +108,7 @@ CREATE TABLE quotes (
     CHECK (total_quoted_price = estimated_material_cost + estimated_labor_cost + other_charges_or_discount),
     CHECK (proposed_end_date >= proposed_start_date),
     CHECK (accepted_at >= quote_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE quote_items (
     quote_item_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -130,7 +130,7 @@ CREATE TABLE quote_items (
     CHECK (quantity > 0 AND unit_price >= 0),
     CHECK (waste_percent IS NULL OR (item_type = 'material' AND waste_percent BETWEEN 0 AND 100)),
     CHECK ((item_type = 'discount' AND line_amount <= 0) OR (item_type <> 'discount' AND line_amount >= 0))
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE negotiation_events (
     event_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -146,7 +146,7 @@ CREATE TABLE negotiation_events (
     CHECK (event_type IN ('counteroffer', 'reply', 'request_rejected', 'quote_rejected', 'request_canceled')),
     CHECK (actor_role IN ('client', 'anna')),
     CHECK (event_type <> 'request_rejected' OR (message IS NOT NULL AND CHAR_LENGTH(TRIM(message)) > 0))
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Accepted orders and per-room material estimates and usage.
 CREATE TABLE installation_orders (
@@ -171,7 +171,7 @@ CREATE TABLE installation_orders (
     CHECK (scheduled_end_at >= scheduled_start_at),
     CHECK (status IN ('scheduled', 'in_progress', 'completed', 'canceled')),
     CHECK (status <> 'completed' OR completed_date IS NOT NULL)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE order_items (
     order_item_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -190,7 +190,7 @@ CREATE TABLE order_items (
     FOREIGN KEY (product_id) REFERENCES products (product_id),
     CHECK (estimated_quantity > 0 AND agreed_unit_price >= 0),
     CHECK (actual_quantity_used >= 0 AND installed_area_sqft >= 0)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- One bill per order, with versioned items, dispute history, and a settlement record.
 CREATE TABLE bills (
@@ -202,7 +202,7 @@ CREATE TABLE bills (
     UNIQUE (order_id),
     FOREIGN KEY (order_id) REFERENCES installation_orders (order_id),
     CHECK (status IN ('unpaid', 'disputed', 'paid'))
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE bill_versions (
     bill_version_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -215,7 +215,7 @@ CREATE TABLE bill_versions (
     UNIQUE (bill_id, bill_version_id),
     FOREIGN KEY (bill_id) REFERENCES bills (bill_id),
     CHECK (version_number >= 1 AND total_amount >= 0)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE bill_items (
     bill_item_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -227,7 +227,7 @@ CREATE TABLE bill_items (
     FOREIGN KEY (bill_version_id) REFERENCES bill_versions (bill_version_id),
     CHECK (item_type IN ('base_charge', 'additional_material', 'subfloor_repair', 'additional_labor', 'upgrade', 'discount', 'credit', 'other_charge')),
     CHECK ((item_type IN ('discount', 'credit') AND line_amount <= 0) OR (item_type NOT IN ('discount', 'credit') AND line_amount >= 0))
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE bill_events (
     bill_event_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -241,7 +241,7 @@ CREATE TABLE bill_events (
     CHECK (event_type IN ('dispute', 'reply', 'revision')),
     CHECK (actor_role IN ('client', 'anna')),
     CHECK (CHAR_LENGTH(TRIM(message)) > 0)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE payments (
     payment_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -253,4 +253,4 @@ CREATE TABLE payments (
     UNIQUE (bill_id),
     FOREIGN KEY (bill_id, bill_version_id) REFERENCES bill_versions (bill_id, bill_version_id),
     CHECK (amount_paid >= 0)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
