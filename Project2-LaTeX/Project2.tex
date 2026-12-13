@@ -12,31 +12,28 @@
 \pdfbookmark[0]{Project 2}{cover}
 \input{sections/cover}
 \clearpage
-\pagestyle{empty}
-\pagesize{1300}{960}
+\renewcommand{\sectionlabel}{FLOORING WORKFLOW}
 \input{diagrams/er}
-\pagesize{612}{792}
 \pagestyle{fancy}
 \renewcommand{\sectionlabel}{DESIGN NOTES}
 \pdfbookmark[0]{Design Assumptions and Business Rules}{notes}
 \input{sections/notes}
 \clearpage
-\pagesize{792}{612}
 \renewcommand{\sectionlabel}{RELATIONAL SCHEMA}
 \input{sections/schema}
 \clearpage
-% The E-R and schema sections have different physical page sizes.
-\pagestyle{empty}
-\newcommand{\appendixnumber}[1]{%
-  \put(36,14){\color{muted}\sizebp{10}{12}\hyperlink{cover.0}{APPENDIX #1 \enspace / \enspace Page \thepage}}}
-\includepdf[picturecommand={\appendixnumber{A}},pages=1-17,fitpaper=true,
+% Each table has a diagram and a corresponding schema page, in the same order.
+\newcommand{\pairedpage}[2]{%
+  \renewcommand{\sectionlabel}{\hyperlink{page.\number\numexpr\value{page}#1\relax}{#2}}}
+\pairedpage{+17}{View table definition}
+\includepdf[pagecommand={\thispagestyle{fancy}},pages=1-17,
   addtotoc={1,section,1,Appendix A. Detailed E-R diagrams,atlas}]
   {diagrams/database-diagrams-submission.pdf}
-\includepdf[picturecommand={\appendixnumber{B}},pages=18-last,fitpaper=true,
+\pairedpage{-17}{View entity diagram}
+\includepdf[pagecommand={\thispagestyle{fancy}},pages=18-last,
   addtotoc={18,section,1,Appendix B. Relational schema and constraints,details}]
   {diagrams/database-diagrams-submission.pdf}
 \clearpage
-\pagesize{612}{792}
 \pagestyle{fancy}
 \renewcommand{\sectionlabel}{DASHBOARD QUERIES}
 \pdfbookmark[0]{Appendix C. Dashboard queries}{queries}

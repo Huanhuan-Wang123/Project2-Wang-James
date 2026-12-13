@@ -7,11 +7,6 @@
 \renewcommand{\familydefault}{\sfdefault}
 \setlength{\parindent}{0pt}
 \newcommand{\sizebp}[2]{\fontsize{#1bp}{#2bp}\selectfont}
-\newcommand{\pagesize}[2]{%
-  \setlength{\paperwidth}{#1bp}\setlength{\paperheight}{#2bp}%
-  \pdfpagewidth=\paperwidth\pdfpageheight=\paperheight
-  \newgeometry{layoutwidth=#1bp,layoutheight=#2bp,margin=52bp,bottom=56bp,footskip=30bp}\setlength{\headwidth}{\textwidth}}
-
 \newcommand{\sectionlabel}{PROJECT REPORT}
 \pagestyle{fancy}
 \fancyhf{}
@@ -27,8 +22,8 @@
   \heading{#1}\vspace{11bp}}
 \NewTblrEnviron{schema}
 \SetTblrInner[schema]{
-  width=\linewidth, colspec={Q[l,96bp] Q[l,65bp] Q[l,151bp] Q[l,187bp] X[l]},
-  colsep=7bp,rowsep=4.4bp, cells={valign=t,font=\sizebp{9.6}{10.8}},
+  width=\linewidth, colspec={Q[l,98bp] Q[l,158bp] X[l]},
+  colsep=5bp,rowsep=6bp, cells={valign=t,font=\sizebp{9.6}{10.8}},
   column{1}={font=\sizebp{9.6}{10.8}\bfseries},
   row{odd}={bg=stripe},row{1}={bg=ink,fg=white,font=\sizebp{9.6}{11}\bfseries},
   hlines={.5bp,divider},hline{1,2}={0pt}
@@ -43,16 +38,34 @@
   relationship/.style={draw,diamond,aspect=2,fill=stripe,minimum height=66bp,
     minimum width=109bp,inner xsep=5bp,inner ysep=1bp,line width=1.2bp,font=\sizebp{12.5}{14}\bfseries},
   required/.style={line width=3.2bp},optional/.style={line width=1bp},
-  toOne/.style={-{Triangle[length=10bp,width=10bp]}},
-  captionline/.style={anchor=base west,text=muted,font=\sizebp{12}{14}}
+  toOne/.style={-{Triangle[length=10bp,width=10bp]}}
 }
+\newsavebox{\workflow}
 \newenvironment{erpage}[2]{%
-  \pdfbookmark[0]{E-R #1. #2}{er#1}%
-  \noindent\begin{tikzpicture}[overlay,x=1bp,y=-1bp,shift={(-52, -62)},ink,
+  \gdef\workflowid{#1}\pdfbookmark[0]{E-R #1. #2}{er#1}%
+  \subhead{FLOORING WORKFLOW \enspace / \enspace P#1 OF 4}\vspace{7bp}
+  \heading{#2}\vspace{12bp}
+  {\color{muted}\sizebp{10}{13}A thick line means at least one. An arrow into a diamond means at most one. Underlining marks a key and a dashed ellipse marks a calculated value.\par}
+  \vspace{14bp}{\color{divider}\hrule}\vspace{14bp}
+  \begin{lrbox}{\workflow}\begin{tikzpicture}[x=1bp,y=-1bp,ink,
     every node/.style={align=center,inner sep=0pt}]
-  \node[anchor=base west,accent,font=\sizebp{12}{14}\bfseries] at (44,42) {PROJECT 2 / E-R DIAGRAM};
-  \node[anchor=base east,accent,font=\sizebp{12}{14}\bfseries] at (1256,42) {P#1 / 4 \quad \hyperlink{cover.0}{Page \thepage}};
-  \node[anchor=base west,font=\sizebp{30}{34}\bfseries] at (44,78) {#2};
-  \node[captionline] at (45,103) {Thick line: at least one \quad / \quad Arrow into diamond: at most one \quad / \quad Underlined: key \quad / \quad Dashed ellipse: derived};
-  \draw[accent,line width=.8bp] (44,119)--(1256,119) (44,902)--(1256,902);
-}{\end{tikzpicture}\par\clearpage}
+}{\end{tikzpicture}\end{lrbox}%
+  \makebox[\linewidth]{\resizebox{555bp}{!}{\usebox{\workflow}}}\par
+  \vspace{14bp}{\color{divider}\hrule}\vspace{15bp}
+  \subhead{How it works}\vspace{6bp}\sizebp{11}{14}}
+
+\newcommand{\entitylink}[2]{\hyperlink{page.#1}{\textcolor{accent}{#2 (p.~#1)}}}
+\newcommand{\relatedentities}{%
+  \vspace{10bp}\subhead{Detailed diagrams}\vspace{5bp}
+  \ifcase\workflowid\or
+    \entitylink{11}{Clients} \quad \entitylink{13}{Requests} \quad
+    \entitylink{14}{Rooms} \quad \entitylink{12}{Products}%
+  \or
+    \entitylink{15}{Photos} \quad \entitylink{16}{Quotes} \quad \entitylink{17}{Quote items}%
+  \or
+    \entitylink{18}{Negotiation} \quad \entitylink{19}{Orders} \quad
+    \entitylink{20}{Order items} \quad \entitylink{21}{Bills}%
+  \or
+    \entitylink{22}{Revisions} \quad \entitylink{23}{Bill items} \quad
+    \entitylink{24}{Bill events} \quad \entitylink{25}{Payments}%
+  \fi\par}

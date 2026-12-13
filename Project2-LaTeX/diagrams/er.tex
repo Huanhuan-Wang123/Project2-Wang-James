@@ -77,9 +77,10 @@
   \draw[required,toOne] (n15) -- (n37);
   \draw[required,toOne] (n15) -- (n38);
   \draw[optional] (n24) -- (n38);
-  \node[captionline] at (45,922) {Rule 1: A submitted request has at least one room. Enter dimensions or area per room; the requested area is their sum.};
-  \node[captionline] at (45,939) {Assumption 1: Each requested room or area selects exactly one catalog product.};
 \end{erpage}
+A request includes at least one room. The total requested area is the sum of the room areas.\par\vspace{5bp}
+The client selects one catalog product for each room or area.\par\vspace{5bp}
+\relatedentities\clearpage
 \begin{erpage}{2}{Photos, quotes and quote items}
   \node[refentity] (n0) at (257,207) {ProjectRequest\\{\normalfont\sffamily\color{muted}\sizebp{10}{12}Continued from P1}};
   \node[attribute] (n1) at (257,151) {\underline{request\_id}};
@@ -144,13 +145,14 @@
   \draw[required,toOne] (n2) -- (n30);
   \draw[optional] (n0) -- (n31);
   \draw[required,toOne] (n6) -- (n31);
-  \draw[optional] (n6) -- (n32);
+  \draw[required] (n6) -- (n32);
   \draw[required,toOne] (n17) -- (n32);
   \draw[optional,toOne] (n17) -- (n33);
   \draw[optional] (n25) -- (n33);
-  \node[captionline] at (45,922) {Rule 2: A project request may have 0 to 5 photos. Rule 6: Retain every quote, counteroffer and response.};
-  \node[captionline] at (45,939) {Assumption 2: A flooring material line item references one product. Assumption 3: Its waste percentage is optional.};
 \end{erpage}
+A client can attach up to five photos to a request. Anna can send several quotes for the same request.\par\vspace{5bp}
+Every room needs a material line with a product and quantity. A separate charge, such as delivery, can apply to the whole project.\par\vspace{5bp}
+\relatedentities\clearpage
 \begin{erpage}{3}{Negotiation, installation orders and bills}
   \node[refentity] (n0) at (236,205) {ProjectRequest\\{\normalfont\sffamily\color{muted}\sizebp{10}{12}Continued from P1}};
   \node[attribute] (n1) at (236,148) {\underline{request\_id}};
@@ -249,9 +251,10 @@
   \draw[required,toOne] (n32) -- (n47);
   \draw[required] (n32) -- (n48);
   \draw[required,toOne] (n36) -- (n48);
-  \node[captionline] at (45,922) {Rules 3 and 4: One accepted quote per request. A referenced quote or room must belong to the corresponding request.};
-  \node[captionline] at (45,939) {Rules 5a and 6: Bill completed orders only. Retain negotiation history. The order item price comes from its accepted quote line.};
 \end{erpage}
+Accepting a quote creates an order. Each order item carries over the agreed price from its quote line and identifies the room and product.\par\vspace{5bp}
+Anna records the material used and the area installed separately. She can issue a bill once the order is complete.\par\vspace{5bp}
+\relatedentities\clearpage
 \begin{erpage}{4}{Bill items, disputes and payments}
   \node[refentity] (n0) at (260,501) {BillVersion\\{\normalfont\sffamily\color{muted}\sizebp{10}{12}Continued from P3}};
   \node[attribute] (n1) at (154,409) {\underline{bill\_version\_id}};
@@ -292,6 +295,7 @@
   \draw[required,toOne] (n7) -- (n18);
   \draw[optional,toOne] (n0) -- (n19);
   \draw[required,toOne] (n13) -- (n19);
-  \node[captionline] at (45,922) {Rule 5b: Preserve each bill version and its line items. Record disputes and replies against the relevant version.};
-  \node[captionline] at (45,939) {Rule 5c: Record at most one successful payment per bill across all versions, linked to the version paid.};
 \end{erpage}
+Each revision keeps its own line items. Disputes and replies stay linked to the revision they concern.\par\vspace{5bp}
+A bill can have several revisions but only one payment. The payment identifies the revision the client paid.\par\vspace{5bp}
+\relatedentities\clearpage

@@ -45,9 +45,10 @@ class DiagramPage:
     def finish(self, notes):
         for line in self.nodes + self.edges:
             print("  " + line, file=self.out)
-        for index, note in enumerate(notes):
-            print(r"  \node[captionline] at (45,%d) {%s};" % (922 + 17 * index, tex(note)), file=self.out)
         print(r"\end{erpage}", file=self.out)
+        for note in notes:
+            print(tex(note) + r"\par\vspace{5bp}", file=self.out)
+        print(r"\relatedentities\clearpage", file=self.out)
 
 
 MANY = (0, None)
@@ -86,8 +87,8 @@ def requests_and_products(canvas):
     p.relation("Contains", 927, 416, request, room, ONE_OR_MORE, EXACTLY_ONE)
     p.relation("Select", 847, 645, room, product, EXACTLY_ONE, MANY)
     p.finish([
-        "Rule 1: A submitted request has at least one room. Enter dimensions or area per room; the requested area is their sum.",
-        "Assumption 1: Each requested room or area selects exactly one catalog product.",
+        "A request includes at least one room. The total requested area is the sum of the room areas.",
+        "The client selects one catalog product for each room or area.",
     ])
 
 
@@ -117,11 +118,11 @@ def photos_and_quotes(canvas):
     p.relation("ForRoom", 804, 345, item, room, OPTIONAL_ONE, MANY)
     p.relation("HasPhoto", 604, 207, request, photo, (0, 5), EXACTLY_ONE)
     p.relation("Receives\nQuote", 275, 321, request, quote, MANY, EXACTLY_ONE)
-    p.relation("Contains\nItem", 554, 555, quote, item, MANY, EXACTLY_ONE)
+    p.relation("Contains\nItem", 554, 555, quote, item, ONE_OR_MORE, EXACTLY_ONE)
     p.relation("ForProduct", 996, 609, item, product, OPTIONAL_ONE, MANY)
     p.finish([
-        "Rule 2: A project request may have 0 to 5 photos. Rule 6: Retain every quote, counteroffer and response.",
-        "Assumption 2: A flooring material line item references one product. Assumption 3: Its waste percentage is optional.",
+        "A client can attach up to five photos to a request. Anna can send several quotes for the same request.",
+        "Every room needs a material line with a product and quantity. A separate charge, such as delivery, can apply to the whole project.",
     ])
 
 
@@ -167,8 +168,8 @@ def negotiation_orders_and_bills(canvas):
     p.relation("BilledBy", 983, 664, order, bill, OPTIONAL_ONE, EXACTLY_ONE)
     p.relation("HasVersion", 784, 824, bill, version, ONE_OR_MORE, EXACTLY_ONE)
     p.finish([
-        "Rules 3 and 4: One accepted quote per request. A referenced quote or room must belong to the corresponding request.",
-        "Rules 5a and 6: Bill completed orders only. Retain negotiation history. The order item price comes from its accepted quote line.",
+        "Accepting a quote creates an order. Each order item carries over the agreed price from its quote line and identifies the room and product.",
+        "Anna records the material used and the area installed separately. She can issue a bill once the order is complete.",
     ])
 
 
@@ -191,8 +192,8 @@ def billing_and_payment(canvas):
     p.relation("HasBillEvent", 543, 495, version, event, MANY, EXACTLY_ONE)
     p.relation("PaidBy", 543, 733, version, payment, OPTIONAL_ONE, EXACTLY_ONE)
     p.finish([
-        "Rule 5b: Preserve each bill version and its line items. Record disputes and replies against the relevant version.",
-        "Rule 5c: Record at most one successful payment per bill across all versions, linked to the version paid.",
+        "Each revision keeps its own line items. Disputes and replies stay linked to the revision they concern.",
+        "A bill can have several revisions but only one payment. The payment identifies the revision the client paid.",
     ])
 
 

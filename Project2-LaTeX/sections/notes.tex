@@ -2,25 +2,24 @@
 \heading{Design Assumptions and Business Rules}
 \vspace{10bp}
 \color{muted}\raggedright\sizebp{10.4}{12.5}
-\subhead{Design Assumptions and Rationale}
+\subhead{Design decisions}
 \vspace{5bp}
-\entry{1. Catalog selection}{Each requested room or area is associated with one catalog product. Different rooms in the same request can select different products.}
-\entry{2. Quoted material}{The application requires a material line for each room. Each material line identifies the room and product. Other charges, such as delivery, may omit the product.}
-\entry{3. Waste percentage}{Waste percentage is optional and is recorded per flooring material line item. Items in the same quote may have different waste percentages.}
+\entry{1. Product selection.}{Each room or area has one requested product. A client can choose different flooring for each room while keeping the project under one request.}
+\entry{2. Material estimates.}{The website requires at least one material line per room. Each line identifies the product and room so the installer can compare actual usage with the estimate. Charges such as delivery need no product.}
+\entry{3. Waste allowance.}{The estimated quantity already includes waste. Each material line can record its own waste percentage because cutting losses vary by room and product. The website multiplies quantity by unit price without adding waste a second time.}
 \vspace{7bp}
-\subhead{Business Rules}
+\subhead{Business rules}
 \vspace{5bp}
-\entry{Rule 1 / P1 Contains}{A submitted request must include at least one room or area. The client may enter room dimensions or floor area. Total requested area is the sum of the room areas.}
-\entry{Rule 2 / P2 HasPhoto}{A project request may have up to five photos.}
-\entry{Rule 3 / P3 Generates}{At most one quote per project request may be accepted. Acceptance creates one installation order.}
-\entry{Rule 4a / P3 RefersTo}{If a negotiation event references a quote, both must belong to the same project request.}
-\entry{Rule 4b / P3 ForRoom}{The room referenced by an order item must belong to the request associated with the order.}
-\entry{Rule 5a / P3 BilledBy}{A bill may be issued only after the installation order is completed. Under this design, an order may have at most one bill, with multiple versions allowed.}
-\entry{Rule 5b / P3–P4 HasVersion, HasBillEvent}{Each bill revision creates a new version. Previous versions and line items are retained. Each dispute and response is stored separately and linked to the relevant version.}
-\entry{Rule 5c / P4 PaidBy}{The client can simulate paying with a saved card, or Anna can record a settlement. A single payment covers the latest revision in full. Anna must record a resolution when settling a disputed bill.}
-\entry{Rule 6 / P2–P3 ReceivesQuote, HasNegotiation}{Each new quote is stored separately. Previous quotes, counteroffers, and responses are retained. Rejecting a quote leaves the request open. Anna can close an open request by recording a reason.}
+\entry{1. Room area (P1).}{A request must include at least one room. Clients enter either the floor area or the length and width in feet. Adding the room areas gives the total requested area in square feet.}
+\entry{2. Photos (P2).}{Each request has five optional photo slots. A unique key on the request and slot prevents two photos from occupying the same slot.}
+\entry{3. Quote acceptance (P3).}{A request can have several quotes. When a client accepts one, the database records the request ID in a unique generated column. This prevents a second acceptance. The website creates the installation order at the same time.}
+\entry{4. Related records (P3).}{A negotiation event can refer only to a quote for the same request. Each order item must reference a room on the order's request. Composite foreign keys enforce both rules.}
+\entry{5a. Billing (P3).}{Anna can issue a bill only after completing an order. Each order can have at most one bill.}
+\entry{5b. Revisions (P3–P4).}{Each revision preserves the earlier amounts and line items. Disputes and replies reference the relevant revision so both parties can see which charges they discussed.}
+\entry{5c. Payment (P4).}{A client can simulate a card payment, or Anna can record a payment already received. Either way, one payment covers the latest revision in full. Anna must describe the resolution when settling a disputed bill. The client record stores a payment reference instead of a card number.}
+\entry{6. Negotiation (P2–P3).}{The system keeps each quote, counteroffer and reply. Declining a quote leaves the request open. The client can cancel an open request, or Anna can reject it with a reason.}
 \vspace{8bp}
 \subhead{Reading the diagrams}
 \vspace{5bp}
-Diagrams P1–P4 show the flooring workflow. The preferred date range uses two date columns. Room dimensions are in feet. Installed area measures square feet, while material usage follows the product unit. Appendix A covers all 17 database tables, including authentication and sessions. Appendix B lists the columns, keys and checks for each table. The application stores a payment reference so that client records do not contain the card number.
+P1–P4 show the workflow, including rules enforced by the website. Appendix A shows the foreign keys for all 17 tables, including accounts and sessions. Appendix B lists the columns and constraints. For example, the date range on P1 consists of a required start date and an optional end date.
 \endgroup
