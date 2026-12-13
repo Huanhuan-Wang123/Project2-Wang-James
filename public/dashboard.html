@@ -276,6 +276,13 @@
         reportTable('6. Most Popular Flooring Materials', 'popular-materials', 'products',
           ['Product ID', 'Product', 'Installed area (ft²)'],
           r => [r.product_id, r.product_name, quantity(r.total_installed_area)]);
+
+        reportTable('7. Material Cost Analysis', 'material-cost-analysis', 'overruns',
+          ['Client', 'Order', 'Product', 'Estimated quantity', 'Actual usage', 'Over estimate', 'Additional cost'],
+          r => [
+            name(r), order(r), r.product_name, quantity(r.estimated_quantity), quantity(r.actual_quantity_used),
+            Number(r.percentage_difference).toFixed(2) + '%', money(r.additional_cost)
+          ]);
       }
 
       function showTasks({ bills, orders, requests, quotes }) {
