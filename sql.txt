@@ -105,7 +105,19 @@ ORDER BY ot.order_id;
 -- 6. Most Popular Flooring Materials
 -- Rank products by actual installed square footage and handle unused products.
 -- See app.js: GET /api/products and POST /api/anna/orders/:orderId/progress.
--- Dashboard report pending.
+
+SELECT
+    p.product_id,
+    p.product_name,
+    COALESCE(
+        SUM(oi.installed_area_sqft),
+        0
+    ) AS total_installed_area
+FROM products AS p
+LEFT JOIN order_items AS oi
+    ON p.product_id = oi.product_id
+GROUP BY p.product_id, p.product_name
+ORDER BY total_installed_area DESC;
 
 -- 7. Material Cost Analysis
 -- Show completed project material overruns of at least 10%. Include client,
