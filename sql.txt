@@ -105,13 +105,62 @@ ORDER BY ot.order_id;
 -- 6. Most Popular Flooring Materials
 -- Rank products by actual installed square footage and handle unused products.
 -- See app.js: GET /api/products and POST /api/anna/orders/:orderId/progress.
--- Dashboard report pending.
+
+SELECT
+    p.product_id,
+    p.product_name,
+    COALESCE(
+        SUM(oi.installed_area_sqft),
+        0
+    ) AS total_installed_area
+FROM products AS p
+LEFT JOIN order_items AS oi
+    ON p.product_id = oi.product_id
+GROUP BY p.product_id, p.product_name
+ORDER BY total_installed_area DESC;
 
 -- 7. Material Cost Analysis
 -- Show completed project material overruns of at least 10%. Include client,
 -- product, estimated and actual quantities, overrun percentage, and extra cost.
 -- See app.js: POST /api/quotes/:quoteId/accept and sendOrderDetails.
--- Dashboard report pending.
+
+SELECT
+    o.order_id,
+    c.first_name,
+    c.last_name,
+    p.product_name,
+    SUM(oi.estimated_quantity) AS estimated_quantity,
+    SUM(oi.actual_quantity_used) AS actual_quantity_used,
+    ROUND(
+        (SUM(oi.actual_quantity_used) - SUM(oi.estimated_quantity))
+        / SUM(oi.estimated_quantity) * 100,
+        2
+    ) AS percentage_difference,
+    ROUND(
+        SUM(
+            (oi.actual_quantity_used - oi.estimated_quantity)
+            * oi.agreed_unit_price
+        ),
+        2
+    ) AS additional_cost
+FROM installation_orders AS o
+JOIN order_items AS oi
+    ON o.order_id = oi.order_id
+JOIN products AS p
+    ON oi.product_id = p.product_id
+JOIN project_requests AS pr
+    ON o.request_id = pr.request_id
+JOIN clients AS c
+    ON pr.client_id = c.client_id
+WHERE o.status = 'completed'
+GROUP BY
+    o.order_id,
+    c.first_name,
+    c.last_name,
+    p.product_id,
+    p.product_name
+HAVING SUM(oi.actual_quantity_used) >= SUM(oi.estimated_quantity) * 1.10
+ORDER BY percentage_difference DESC;
 
 -- 8. Overdue Bills
 -- Show unpaid bills outstanding for more than seven days, with client, bill

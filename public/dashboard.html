@@ -63,12 +63,14 @@
       };
 
       // Keep the selected workspace in the URL so Back and Reload work naturally.
+      let reportsReady = false;
       function showView() {
         const hash = location.hash.slice(1);
         const active = staff && Object.hasOwn(panels, hash) ? hash : 'work';
         for (const [name, panel] of Object.entries(panels)) {
           panel.hidden = name !== active;
         }
+        if (active === 'reports' && reportsReady && !panels.reports.childElementCount) loadReports();
         for (const tab of views.querySelectorAll('a')) {
           if (tab.hash === '#' + active) tab.setAttribute('aria-current', 'page');
           else tab.removeAttribute('aria-current');
@@ -231,6 +233,58 @@
       }
       // #endregion
 
+      // Insert each report in assignment order, even when requests finish out of order.
+      async function reportTable(title, path, collection, headers, row) {
+        const slot = document.createElement('div');
+        panels.reports.append(slot);
+        const message = document.createElement('p');
+        message.setAttribute('role', 'status');
+        message.textContent = 'Loading ' + title + '…';
+        slot.append(message);
+        try {
+          const response = await fetch('/api/anna/reports/' + path, { cache: 'no-store' });
+          if (!response.ok) throw new Error();
+          const data = await response.json();
+          const rows = data[collection].map(row);
+          table(slot, title, headers, rows);
+          message.remove();
+        } catch {
+          message.textContent = 'Could not load ' + title + '. Select Refresh to try again.';
+        }
+      }
+
+      function loadReports() {
+        const name = row => row.first_name + ' ' + row.last_name;
+        const order = row => link('anna-order', row.order_id, 'Order ' + row.order_id);
+        const quantity = value => Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 });
+
+        reportTable('2. Window Shoppers', 'window-shoppers', 'clients',
+          ['ID', 'Name', 'Requests'], r => [r.client_id, name(r), r.request_count]);
+
+        // Query 3 has its own month and year picker.
+        panels.reports.append(salesCard);
+        salesCard.hidden = false;
+        loadSales();
+
+        reportTable('4. Registered but Inactive Clients', 'inactive-clients', 'clients',
+          ['ID', 'Name'], r => [r.client_id, name(r)]);
+
+        reportTable('5. Largest Flooring Project', 'largest-projects', 'projects',
+          ['Client', 'Order', 'Installed area (ft²)', 'Completed', 'Project price'],
+          r => [name(r), order(r), quantity(r.total_area), Auth.formatDate(r.completed_date), money(r.agreed_price)]);
+
+        reportTable('6. Most Popular Flooring Materials', 'popular-materials', 'products',
+          ['Product ID', 'Product', 'Installed area (ft²)'],
+          r => [r.product_id, r.product_name, quantity(r.total_installed_area)]);
+
+        reportTable('7. Material Cost Analysis', 'material-cost-analysis', 'overruns',
+          ['Client', 'Order', 'Product', 'Estimated quantity', 'Actual usage', 'Over estimate', 'Additional cost'],
+          r => [
+            name(r), order(r), r.product_name, quantity(r.estimated_quantity), quantity(r.actual_quantity_used),
+            Number(r.percentage_difference).toFixed(2) + '%', money(r.additional_cost)
+          ]);
+      }
+
       function showTasks({ bills, orders, requests, quotes }) {
         const tasks = [];
         const billed = new Set(bills.map(b => b.order_id));
@@ -283,6 +337,7 @@
 
       // Rebuild the dashboard on first load and whenever the user clicks Refresh.
       async function load() {
+        reportsReady = false;
         refresh.disabled = true;
         status.textContent = 'Loading...';
         for (const panel of Object.values(panels)) panel.replaceChildren();
@@ -385,75 +440,8 @@
 
           // #endregion
 
-          // #region Part 3 — Anna's dashboard reports (numbered as in sql.txt)
-
-          // Query 1 — Best Customers (pending)
-
-          // Query 2 — Window Shoppers
-          if (staff) {
-            const response = await fetch('/api/anna/reports/window-shoppers', {
-              cache: 'no-store'
-            });
-
-            const report = await response.json();
-
-            if (!response.ok) {
-              throw new Error(report.error || 'Could not load window shoppers.');
-            }
-
-            const rows = report.clients.map(client => [
-              client.client_id,
-              `${client.first_name} ${client.last_name}`,
-              client.request_count
-            ]);
-
-            table(panels.reports, '2. Window Shoppers', ['ID', 'Name', 'Requests'], rows);
-          }
-
-          // Query 3 — This Month's Flooring Sales
-          if (staff) {
-            panels.reports.append(salesCard);
-            salesCard.hidden = false;
-            loadSales();
-          }
-
-          // #region Query 4 — Registered but Inactive Clients
-          if (staff) {
-            const reportResponse = await fetch('/api/anna/reports/inactive-clients', {
-              cache: 'no-store'
-            });
-            const report = await reportResponse.json();
-
-            if (!reportResponse.ok) {
-              throw new Error(report.error || 'Could not load inactive clients.');
-            }
-
-            const rows = report.clients.map(client => [
-              client.client_id,
-              `${client.first_name} ${client.last_name}`
-            ]);
-
-            table(
-              panels.reports, '4. Registered but Inactive Clients',
-              ['ID', 'Name'],
-              rows
-            );
-          }
-          // #endregion
-
-          // Query 5 — Largest Flooring Project (pending)
-
-          // Query 6 — Most Popular Flooring Materials (pending)
-
-          // Query 7 — Material Cost Analysis (pending)
-
-          // Query 8 — Overdue Bills (pending)
-
-          // Query 9 — Problem Customers (pending)
-
-          // Query 10 — Excellent Customers (pending)
-
-          // #endregion
+          reportsReady = staff;
+          if (!panels.reports.hidden && staff) loadReports();
 
           status.textContent = '';
         } catch (e) {
