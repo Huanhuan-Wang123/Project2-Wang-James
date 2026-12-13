@@ -9,23 +9,19 @@
 <script src="/auth.js"></script>
 </head>
 <body>
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">A</span> Anna's workspace <span class="workspace-label">/ Installation management</span></div>
-    <div class="profile"><span class="avatar" aria-hidden="true">A</span> Anna</div>
-  </div>
-</header>
 <main class="shell">
   <p class="eyebrow">Orders &amp; installations</p>
   <h1>Installation progress</h1>
-  <p class="intro">The details, materials, and billing for your installation, all in one place.</p>
-  <section class="lookup-panel" aria-label="Find an order">
-    <div><h2>Find your order</h2><p>Enter an order ID to view and update its installation.</p></div>
-    <form id="lookup">
-      <label class="field">Order ID <input name="order_id" type="number" min="1" step="1" placeholder="e.g. 1" required></label>
-      <button id="view-order" type="submit">View Order</button>
-    </form>
-  </section>
+  <p class="intro">Manage the installation, record material usage and issue the bill.</p>
+  <details class="lookup-options" open>
+    <summary>Find an order by ID</summary>
+    <section class="lookup-panel" aria-label="Find an order">
+      <form id="lookup">
+        <label class="field">Order ID <input name="order_id" type="number" min="1" step="1" placeholder="e.g. 1" required></label>
+        <button id="view-order" type="submit">View Order</button>
+      </form>
+    </section>
+  </details>
   <div id="page-feedback">
     <div id="feedback" class="feedback">
       <p id="status" role="status"></p>
@@ -33,13 +29,16 @@
     </div>
   </div>
   <section id="empty-state" class="empty-state">
-    <h2>Your installation starts here</h2>
+    <h2>Select an order</h2>
     <p>Look up an order to open its details, record material usage, or manage its bill.</p>
   </section>
   <section id="content" hidden aria-label="Order workspace">
     <div class="order-heading">
       <div><h2 id="order-title">Order</h2><p id="order-address"></p></div>
-      <span id="order-status" class="status-pill"></span>
+      <div class="order-actions">
+        <span id="order-status" class="status-pill"></span>
+        <button type="button" id="next-action" hidden></button>
+      </div>
     </div>
     <!-- Each card opens one of the dialogs below. -->
     <div class="section-grid">
@@ -63,7 +62,6 @@
       </button>
     </div>
   </section>
-  <footer class="page-footer"><p>Anna workspace</p><p>Select a section to view or update its details.</p></footer>
 </main>
 
 <!-- Native HTML dialogs provide pop-ups without any extra libraries. -->
@@ -175,6 +173,11 @@
       });
     }
     let currentOrder = null;
+    // Open the existing dialog for the current stage. The form still confirms each action.
+    const nextAction = document.querySelector('#next-action');
+    nextAction.addEventListener('click', () => {
+      document.querySelector(`.section-card[data-dialog="${nextAction.dataset.target}"]`).click();
+    });
     let currentBill = null;
     const issueConfirmation = document.querySelector('#issue-confirmation');
     let busy = false;
@@ -238,6 +241,13 @@
         currentOrder = data.order;
         currentBill = data.bill ?? null;
         const o = currentOrder;
+        const next = {
+          scheduled: ['Start Installation', 'details-dialog'],
+          in_progress: ['Record Usage', 'materials-dialog'],
+          completed: [currentBill ? 'View Bill' : 'Create Bill', 'bill-dialog']
+        }[o.status];
+        nextAction.hidden = !next;
+        if (next) [nextAction.textContent, nextAction.dataset.target] = next;
         const price = Number(o.agreed_price).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
         document.querySelector('#order-title').textContent = `Order #${o.order_id}`;
         document.querySelector('#order-address').textContent = o.service_address;
@@ -262,8 +272,7 @@
           const link = document.querySelector('#bill-link');
           link.href = `/bill-details.html?id=${encodeURIComponent(currentBill.bill_id)}&viewer=anna`;
           link.textContent = `View Bill ${currentBill.bill_id}`;
-          document.querySelector('#bill-status').textContent = `Bill ${currentBill.bill_id} exists. Status: ${
-            currentBill.status}. Version: ${currentBill.version_number ?? 'not recorded'}.`;
+          document.querySelector('#bill-status').textContent = `Bill #${currentBill.bill_id} · ${currentBill.status}`;
         } else {
           document.querySelector('#bill-status').textContent = o.status === 'completed' ?
             'Installation is complete. You can issue the first bill.' :
@@ -277,9 +286,9 @@
                  'Agreed price',
                  Number(o.agreed_price).toLocaleString('en-US', {style: 'currency', currency: 'USD'})
                ],
-               ['Scheduled start', o.scheduled_start_at],
-               ['Actual installation date', o.actual_installation_date || 'Not recorded'],
-               ['Completed at', o.completed_date || 'Not recorded']]) {
+               ['Scheduled start', Auth.formatDate(o.scheduled_start_at)],
+               ['Actual installation date', o.actual_installation_date ? Auth.formatDate(o.actual_installation_date) : 'Not recorded'],
+               ['Completed at', o.completed_date ? Auth.formatDate(o.completed_date) : 'Not recorded']]) {
           const row = document.createElement('tr');
           const th = document.createElement('th');
           th.scope = 'row';
@@ -323,6 +332,7 @@
         }
         document.querySelector('#items-status').textContent =
           data.items.length ? '' : 'No material items were recorded for this order.';
+        document.querySelector('.lookup-options').open = false;
         content.hidden = false;
         status.textContent = '';
       } catch (error) {

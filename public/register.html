@@ -23,6 +23,13 @@
         autocomplete="tel" required>
       <label for="email">Email</label><input id="email" name="email" type="email" maxlength="254"
         autocomplete="email" required>
+      <label for="demo-card">Payment method</label>
+      <select name="demo_card" id="demo-card" required>
+          <option value="">Choose a demo credit card</option>
+          <option value="demo-visa">Demo Visa •••• 4242</option>
+          <option value="demo-mastercard">Demo Mastercard •••• 4444</option>
+      </select>
+      <p class="hint">Classroom simulation only. No real card details or charges.</p>
       <label for="username">Username</label><input id="username" name="username" minlength="3" maxlength="64"
         pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,63}" autocomplete="username" required>
       <p class="hint">3–64 letters, digits, dots, underscores or hyphens.</p>
@@ -31,7 +38,7 @@
       <label for="confirm-password">Repeat password</label><input id="confirm-password"
         name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password"
         required>
-      <p class="hint">Use 12–128 characters. No payment card details are collected here.</p><button
+      <p class="hint">Use 12–128 characters.</p><button
         type="submit">Create account</button>
     </form>
     <p id="status" role="status"></p>

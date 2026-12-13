@@ -79,15 +79,12 @@
     <div><p class="eyebrow">Client / Orders &amp; billing</p><h1>Order details</h1></div>
     <button id="refresh-order" type="button">Refresh Order</button>
   </header>
-  <p class="intro">Your installation, charges, and materials in one place.</p>
   <p id="page-status" role="status">Loading order...</p>
   <main id="order-content" hidden>
     <section class="overview" aria-label="Order overview">
       <div><span id="order-status" class="status-badge"></span><h2 id="order-heading">Order</h2><p id="order-address" class="muted"></p></div>
       <div class="overview-price"><span>Total agreed price</span><strong id="overview-price"></strong></div>
     </section>
-    <h2 class="section-heading">Everything for your order</h2>
-    <p class="section-hint">Select a heading to expand or collapse its details.</p>
     <details id="order-info" class="accordion" open>
       <summary><span class="section-number" aria-hidden="true">01</span><span><span class="section-name">Order Information</span><span class="section-caption">Address, installation dates, and order status</span></span><span class="toggle" aria-hidden="true"></span></summary>
       <div class="panel-body">
@@ -201,7 +198,7 @@
         materialsStatus.textContent = '';
         document.querySelector('#bill-link-row').hidden = true;
         if (!/^[1-9]\d{0,9}$/.test(orderId || '') || Number(orderId) > 4294967295) {
-          pageStatus.textContent = 'Enter a valid order ID in the URL, for example: order-details.html?id=1';
+          pageStatus.textContent = 'Choose an order from the Orders section of your dashboard.';
           return;
         }
         refreshButton.disabled = true;
@@ -236,12 +233,12 @@
           document.querySelector('#order-status').textContent = state;
           const fields = [
             ['Order ID', order.order_id], ['Request ID', order.request_id],
-            ['Accepted Quote ID', order.accepted_quote_id], ['Order created at', order.create_date],
-            ['Quote accepted at', order.accepted_at], ['Service address', order.service_address],
-            ['Order status', state], ['Scheduled installation start', order.scheduled_start_at],
-            ['Scheduled installation end', order.scheduled_end_at || 'Not specified'],
-            ['Actual installation date', order.actual_installation_date || 'Not recorded'],
-            ['Completed at', order.completed_date || 'Not recorded'],
+            ['Accepted Quote ID', order.accepted_quote_id], ['Order created at', Auth.formatDate(order.create_date)],
+            ['Quote accepted at', Auth.formatDate(order.accepted_at)], ['Service address', order.service_address],
+            ['Order status', state], ['Scheduled installation start', Auth.formatDate(order.scheduled_start_at)],
+            ['Scheduled installation end', order.scheduled_end_at ? Auth.formatDate(order.scheduled_end_at) : 'Not specified'],
+            ['Actual installation date', order.actual_installation_date ? Auth.formatDate(order.actual_installation_date) : 'Not recorded'],
+            ['Completed at', order.completed_date ? Auth.formatDate(order.completed_date) : 'Not recorded'],
             ['Completion note', order.completion_note || '—']
           ];
           for (const [label, value] of fields)

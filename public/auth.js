@@ -36,7 +36,7 @@ window.Auth = (() => {
       home.href = '/dashboard.html';
       home.textContent = 'Dashboard';
       const name = document.createElement('span');
-      name.textContent = `${current.user.name} · ${current.user.role === 'anna' ? 'Anna / Staff' : 'Client'}`;
+      name.textContent = `${current.user.name} · ${current.user.role === 'anna' ? 'Staff' : 'Client'}`;
       const logout = document.createElement('button');
       logout.type = 'button';
       logout.textContent = 'Log out';
@@ -79,7 +79,8 @@ window.Auth = (() => {
         feedback.textContent = 'Saving...';
         try {
           const response =
-            await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form))});
+            await fetch(form.action, {method: 'POST', body: form.enctype === 'multipart/form-data'
+              ? new FormData(form) : new URLSearchParams(new FormData(form))});
           if (response.ok && form.dataset.successRedirect) {
             // Keep the form locked until the dashboard replaces this history entry.
             location.replace(form.dataset.successRedirect);
@@ -106,5 +107,34 @@ window.Auth = (() => {
       return null;
     }
   }
-  return {require: requireUser};
+  // SQL dates and times represent the project's local calendar.
+  function formatDate(value) {
+    if (!value) return '—';
+    const [day, time] = String(value).split(/[T ]/);
+    const date = new Date(day + 'T' + (time || '00:00:00'));
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric',
+      ...(time ? { hour: 'numeric', minute: '2-digit' } : {})
+    });
+  }
+  function showPhotos(container, request) {
+    if (!request.photo_slots) return;
+    const gallery = document.createElement('div');
+    gallery.className = 'project-photos';
+    for (const slot of request.photo_slots.split(',')) {
+      const link = document.createElement('a');
+      link.href = `/api/project-requests/${request.request_id}/photos/${slot}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const image = document.createElement('img');
+      image.src = link.href;
+      image.alt = 'Open project photo ' + slot;
+      link.append(image);
+      gallery.append(link);
+    }
+    container.append(gallery);
+  }
+
+  return {require: requireUser, formatDate, showPhotos};
 })();

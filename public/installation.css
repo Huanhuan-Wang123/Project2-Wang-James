@@ -20,14 +20,7 @@ button, .button-link { border: 1px solid transparent; border-radius: 9px; backgr
 button:hover:not(:disabled), .button-link:hover { background: #1d4435; }
 .secondary { color: var(--green); background: white; border-color: var(--line); }
 .secondary:hover:not(:disabled) { background: #edf2eb; }
-.topbar { border-bottom: 1px solid var(--line); background: #fffef9; }
-.topbar-inner { max-width: 1160px; margin: auto; padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: -.4px; }
-.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--green); color: white; }
-.workspace-label { color: var(--muted); font-size: 13px; }
-.profile { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.avatar { border-radius: 50%; padding: 8px 12px; background: #e8edde; font-weight: 600; }
-.shell { max-width: 1160px; margin: 0 auto; padding: 46px 28px 32px; }
+.shell { max-width: 1160px; margin: 0 auto; padding: 28px 28px 32px; }
 .eyebrow { color: var(--green); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.8px; margin: 0 0 12px; }
 h1 { font-size: clamp(30px, 4vw, 42px); line-height: 1.15; letter-spacing: -1.5px; margin: 0 0 14px; font-weight: 650; }
 h2 { font-size: 22px; line-height: 1.3; letter-spacing: -.6px; margin: 0; }
@@ -55,8 +48,8 @@ textarea { width: 100%; resize: vertical; }
 .status-pill[data-state=canceled] { background: #f1e4df; color: #824e40; }
 /* Cards that open the installation and billing dialogs. */
 .section-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.section-card { text-align: left; color: var(--ink); background: #fffefb; border: 1px solid var(--line); border-radius: 15px; padding: 26px; min-height: 270px; display: flex; flex-direction: column; align-items: stretch; font-weight: 400; transition: transform .15s, box-shadow .15s; }
-.section-card:hover:not(:disabled) { background: #fffefb; transform: translateY(-3px); box-shadow: 0 10px 28px #203b3610; border-color: #a6b7a7; }
+.section-card { text-align: left; color: var(--ink); background: #fffefb; border: 1px solid var(--line); border-radius: 15px; padding: 26px; min-height: 270px; display: flex; flex-direction: column; align-items: stretch; font-weight: 400; }
+.section-card:hover:not(:disabled) { background: #fffefb; border-color: #a6b7a7; }
 .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
 .card-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #edf1e8; color: var(--green); }
 .card-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -101,8 +94,6 @@ tbody tr:last-child > * { border-bottom: 0; }
 .bill-amount strong { display: block; font-size: 34px; margin-top: 8px; letter-spacing: -1px; }
 @media (max-width: 760px) {
   .shell { padding: 30px 18px; }
-  .topbar-inner { padding: 16px 18px; }
-  .workspace-label { display: none; }
   .lookup-panel { flex-direction: column; align-items: stretch; gap: 18px; padding: 20px; }
   #lookup label { flex: 1; min-width: 0; }
   #lookup input { width: 100%; }
@@ -116,4 +107,9 @@ tbody tr:last-child > * { border-bottom: 0; }
   dialog, dialog.wide { width: calc(100% - 20px); max-height: calc(100dvh - 24px); border-radius: 13px; }
   #summary th, #summary td { padding: 12px 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .section-card { transition: none; } }
+
+/* Keep lookup available without pushing the current record below the fold. */
+.lookup-options { margin: 20px 0; }
+.lookup-options summary { cursor: pointer; color: var(--green); font-size: 14px; font-weight: 600; }
+.lookup-options .lookup-panel { margin: 12px 0; }
+.order-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
