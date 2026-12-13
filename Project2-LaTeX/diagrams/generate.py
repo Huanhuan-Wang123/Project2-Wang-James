@@ -99,13 +99,13 @@ def photos_and_quotes(canvas):
         ("file_path", 1074, 150), ("photo_slot", 1126, 251),
     ])
     quote = p.entity("Quote", 320, 505, ("quote_id", 417, 353), [
-        ("proposed_start_date", 137, 387), ("proposed_end_date", 123, 436),
+        ("proposed_start_date", 155, 387), ("proposed_end_date", 123, 436),
         ("note", 125, 483), ("accepted_at", 113, 535),
         ("total_quoted_price", 155, 591), ("quote_at", 261, 638),
-        ("estimated_labor_cost", 433, 682), ("estimated_material_cost", 549, 471),
-        ("other_charges_or_discount", 615, 384),
+        ("estimated_labor_cost", 433, 682), ("estimated_material_cost", 533, 465),
+        ("other_charges_or_discount", 584, 335),
     ])
-    item = p.entity("QuoteItem", 804, 609, ("quote_item_id", 674, 480), [
+    item = p.entity("QuoteItem", 804, 609, ("quote_item_id", 705, 514), [
         ("item_type", 918, 480), ("quantity", 1002, 532),
         ("quantity_unit", 1007, 695), ("unit_price", 940, 749),
         ("line_amount", 804, 779), ("waste_percent", 669, 742),
@@ -149,13 +149,13 @@ def negotiation_orders_and_bills(canvas):
     ])
     room = p.entity("RequestRoom", 346, 813, ("room_id", 221, 842),
                     reference="Continued from P1")
-    product = p.entity("Product", 620, 731, ("product_id", 620, 777),
+    product = p.entity("Product", 620, 731, ("product_id", 620, 786),
                        reference="Continued from P1")
     bill = p.entity("Bill", 984, 799, ("bill_id", 1108, 747), [
         ("status", 1144, 803), ("issued_at", 1087, 866),
     ])
-    version = p.entity("BillVersion", 575, 847, ("bill_version_id", 432, 881), [
-        ("version_number", 741, 755), ("created_at", 690, 884),
+    version = p.entity("BillVersion", 575, 847, ("bill_version_id", 432, 875), [
+        ("version_number", 765, 750), ("created_at", 690, 876),
         ("total_amount", 501, 779),
     ])
     p.relation("Has\nNegotiation", 593, 205, request, event, MANY, EXACTLY_ONE)

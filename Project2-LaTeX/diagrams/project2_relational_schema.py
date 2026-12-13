@@ -12,6 +12,7 @@ import argparse
 import re
 from xml.sax.saxutils import escape
 
+from report_fonts import BOLD, REGULAR, report_canvas
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import landscape
@@ -149,7 +150,7 @@ def paragraph(text, style):
 def page_header(canvas, doc):
     canvas.saveState()
     canvas.setFillColor(colors.HexColor("#0B7285"))
-    canvas.setFont("Helvetica-Bold", 10)
+    canvas.setFont(BOLD, 10)
     canvas.drawString(36, 560, "PROJECT 2 / CURRENT WEBSITE RELATIONAL SCHEMA")
     canvas.drawRightString(972, 560, f"Page {doc.page}")
     canvas.restoreState()
@@ -160,9 +161,10 @@ def main():
     parser.add_argument("output", nargs="?", type=Path, default=Path("project2_relational_schema.pdf"))
     args = parser.parse_args()
     styles = getSampleStyleSheet()
-    title = ParagraphStyle("title", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=21, leading=25, textColor=colors.HexColor("#17324D"), alignment=TA_LEFT, spaceAfter=8)
+    styles["BodyText"].fontName = REGULAR
+    title = ParagraphStyle("title", parent=styles["Title"], fontName=BOLD, fontSize=21, leading=25, textColor=colors.HexColor("#17324D"), alignment=TA_LEFT, spaceAfter=8)
     intro = ParagraphStyle("intro", parent=styles["BodyText"], fontSize=9, leading=12, textColor=colors.HexColor("#53677A"), spaceAfter=8)
-    table_title = ParagraphStyle("table_title", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=12, leading=14, textColor=colors.HexColor("#0B7285"), spaceBefore=4, spaceAfter=4)
+    table_title = ParagraphStyle("table_title", parent=styles["Heading2"], fontName=BOLD, fontSize=12, leading=14, textColor=colors.HexColor("#0B7285"), spaceBefore=4, spaceAfter=4)
     cell = ParagraphStyle("cell", parent=styles["BodyText"], fontSize=7.2, leading=8.5, textColor=colors.HexColor("#17324D"))
     small = ParagraphStyle("small", parent=cell, fontSize=7, leading=8)
     definitions = schema_definitions()
@@ -176,6 +178,7 @@ def main():
             data.extend([[paragraph(r[0], cell), paragraph(r[1], cell), paragraph(r[2], cell), paragraph(r[3], cell), paragraph(r[4] or "", small)] for r in rows])
             table = Table(data, colWidths=[1.65*inch, 1.55*inch, .45*inch, 1.15*inch, 5.35*inch], repeatRows=1)
             table.setStyle(TableStyle([
+                ("FONTNAME", (0,0), (-1,-1), REGULAR),
                 ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#D9EEF0")), ("TEXTCOLOR", (0,0), (-1,0), colors.HexColor("#17324D")),
                 ("GRID", (0,0), (-1,-1), .35, colors.HexColor("#9FB2BF")), ("VALIGN", (0,0), (-1,-1), "TOP"),
                 ("LEFTPADDING", (0,0), (-1,-1), 5), ("RIGHTPADDING", (0,0), (-1,-1), 5),
@@ -191,7 +194,7 @@ def main():
         if gi < len(groups) - 1:
             story.append(PageBreak())
     doc = SimpleDocTemplate(str(args.output), pagesize=landscape((14*inch, 8.5*inch)), rightMargin=36, leftMargin=36, topMargin=52, bottomMargin=32, title="Project 2 Current Website Relational Schema")
-    doc.build(story, onFirstPage=page_header, onLaterPages=page_header)
+    doc.build(story, onFirstPage=page_header, onLaterPages=page_header, canvasmaker=report_canvas)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ From this directory, run `make` or compile `Project2.tex` with pdfLaTeX twice. T
 
 ## Regenerate the detailed appendices
 
-The ReportLab generators use the reviewed column list in `diagrams/project2_relational_schema.py` and the repository's `schema.sql` and `sql/auth-schema.sql`. Update the list if the database changes. Run these commands from this folder in a Python virtual environment.
+The appendix generators load Latin Modern Sans from TeX Live. Ensure `kpsewhich` is on your PATH and the Latin Modern Type 1 fonts and AFM metrics are installed. The ReportLab generators use the reviewed column list in `diagrams/project2_relational_schema.py` and the repository's `schema.sql` and `sql/auth-schema.sql`. Update the list if the database changes. Run these commands from this folder in a Python virtual environment.
 
     python -m pip install -r diagrams/requirements-diagrams.txt
     python diagrams/build-diagrams.py
