@@ -35,6 +35,16 @@ For a site with sample projects and all ten reports, complete steps 1 and 2, the
 
 For subsequent starts, start the database, then run `npm start`.
 
+## Run the automated checks
+
+Run these from a clean checkout after `npm ci` and before changing demo records:
+
+```powershell
+npm.cmd test
+```
+
+The test suite uses a fake database and does not require MySQL. It checks authentication, sessions, CSRF protection, registration, business access boundaries, and the ten report routes. For the live database setup and before-and-after browser demonstrations, follow the [integrated test checklist](docs/test-database-checklist.md).
+
 ## Demo database and logins
 
 If you already imported the demo data, skip to **Select the demo database**. Keep your regular database and its logins separate.
@@ -109,4 +119,10 @@ For later sessions, select the demo database again and run `npm start`. To retur
 
 ## Project report
 
-[Read the PDF](Project2-LaTeX/Project2.pdf) or follow the [LaTeX build instructions](Project2-LaTeX/README.md). The website runs independently of the report build.
+[Read the PDF](Project2-LaTeX/Project2.pdf) or follow the [LaTeX build instructions](Project2-LaTeX/README.md). The website runs independently of the report build. Before submitting, replace the two Access ID placeholders and the presentation video placeholder in `Project2-LaTeX/sections/cover.tex`, then rebuild the PDF and confirm the video link works.
+
+The [integrated test checklist](docs/test-database-checklist.md) records the fresh-install test, demo-data verification, report demonstrations, and remaining handoff checks. The [demo guide](docs/demo-data-guide.md) is the shorter reference for creating a disposable demo database.
+
+## Final submission hygiene
+
+Do not commit `.env`, passwords, `node_modules`, local databases, private uploads, browser credentials, or temporary test worktrees. Keep a final ZIP limited to the source files, SQL scripts, documentation, tests, and the reviewed `Project2-LaTeX/Project2.pdf`. Run `npm.cmd test` from a clean checkout before creating the ZIP.
