@@ -152,7 +152,6 @@ def page_header(canvas, doc):
     canvas.setFillColor(colors.HexColor("#0B7285"))
     canvas.setFont(BOLD, 10)
     canvas.drawString(36, 560, "PROJECT 2 / CURRENT WEBSITE RELATIONAL SCHEMA")
-    canvas.drawRightString(972, 560, f"Page {doc.page}")
     canvas.restoreState()
 
 

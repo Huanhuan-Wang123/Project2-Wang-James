@@ -3,7 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[margin=52bp,bottom=56bp]{geometry}
-\usepackage{tikz,tabularray,fancyhdr,pdfpages}
+\usepackage{tikz,tabularray,fancyhdr,pdfpages,fancyvrb}
 \usetikzlibrary{shapes.geometric,arrows.meta}
 \usepackage[hidelinks,pdftitle={Project 2},pdfauthor={Huanhuan Wang and Owen James}]{hyperref}
 \input{style}
@@ -27,10 +27,18 @@
 \clearpage
 % The E-R and schema sections have different physical page sizes.
 \pagestyle{empty}
-\includepdf[pages=1-17,fitpaper=true,
+\newcommand{\appendixnumber}[1]{%
+  \put(36,14){\color{muted}\sizebp{10}{12}\hyperlink{cover.0}{APPENDIX #1 \enspace / \enspace Page \thepage}}}
+\includepdf[picturecommand={\appendixnumber{A}},pages=1-17,fitpaper=true,
   addtotoc={1,section,1,Appendix A. Detailed E-R diagrams,atlas}]
   {diagrams/database-diagrams-submission.pdf}
-\includepdf[pages=18-last,fitpaper=true,
+\includepdf[picturecommand={\appendixnumber{B}},pages=18-last,fitpaper=true,
   addtotoc={18,section,1,Appendix B. Relational schema and constraints,details}]
   {diagrams/database-diagrams-submission.pdf}
+\clearpage
+\pagesize{612}{792}
+\pagestyle{fancy}
+\renewcommand{\sectionlabel}{DASHBOARD QUERIES}
+\pdfbookmark[0]{Appendix C. Dashboard queries}{queries}
+\input{sections/queries}
 \end{document}

@@ -47,7 +47,7 @@ Implemented controls:
 
 ## 2. Setup procedure
 
-1. Confirm the branch is `integrate/install-test`. James's Queries 5–7 are now merged. Queries 2–7 are available; Queries 1 and 8–10 still lack report routes/panels. Mark unavailable reports **Blocked**, not Passed.
+1. Use the current project revision and record the commit. All ten reports are available on Anna’s dashboard. The blocked results below describe the original integration run.
 2. Start MySQL/MariaDB. In phpMyAdmin, create an **empty** database with `utf8mb4`, named `project2_demo_test_<digits>` using an unused suffix. This run used `project2_demo_test_20261213`; it now contains the recorded website changes. Keep your normal database and existing `project2_demo_test` unchanged.
 3. Select that database and import, in order: `schema.sql`, `sql/auth-schema.sql`, then `products.sql`. Run `SELECT DATABASE(), NOW();` and record the database/time above.
 4. In a dedicated PowerShell terminal, run the following. The temporary environment variable overrides `.env` for this terminal without editing it. Other database connection settings still come from `.env`; check that they point to your local test server.

@@ -16,10 +16,22 @@ Access ID [Enter Owen James’s Access ID]\par
 \vspace{24bp}
 \subhead{Project Presentation Video}
 {[Insert the project presentation video link]}\par
-\vspace{38bp}
-{\color{muted}\sizebp{10}{12}E-R Diagram / Design Assumptions and Business Rules / Relational Schema\par}
+\vspace{23bp}
+\subhead{Contents}
+\vspace{6bp}
+\newcommand{\tocline}[3]{\hyperlink{#1}{#2\dotfill #3}\par}
+\color{accent}\sizebp{11}{16}
+\tocline{er1.0}{Flooring workflow and E-R diagrams}{2–5}
+\tocline{notes.0}{Design assumptions and business rules}{6}
+\tocline{schema1.0}{Relational schema overview}{7–8}
+\hyperref[atlas]{Appendix A \enspace Detailed E-R diagrams\dotfill \pageref*{atlas}–25}\par
+\hyperref[details]{Appendix B \enspace Columns, keys and constraints\dotfill \pageref*{details}–37}\par
+\tocline{queries.0}{Appendix C \enspace Dashboard queries}{38–47}
+\vspace{14bp}
+\subhead{Query index}
+\vspace{5bp}
+\foreach \num in {1,...,10}{\hyperref[report\num]{\makebox[21bp][l]{\num}\nameref*{report\num}\dotfill \pageref*{report\num}}\par}
 \vspace{12bp}
-{\sizebp{10}{14}\color{accent}
-\hyperref[atlas]{Appendix A \enspace Detailed E-R diagrams \enspace / \enspace p.~\pageref*{atlas}}\par
-\hyperref[details]{Appendix B \enspace Relational schema and constraints \enspace / \enspace p.~\pageref*{details}}\par}
+\color{muted}\sizebp{10}{13}
+Open Reports on Anna's dashboard to run the queries. Examples use the December 2026 demo data. Results change as bills age or new activity is recorded. Select a page number to return here.\par
 \endgroup
